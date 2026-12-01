@@ -13,28 +13,28 @@ The application adheres strictly to the **Low Coupling & High Cohesion** softwar
 fishCatcher/
 ├── frontend/
 │   ├── js/
-│   │   ├── fish_config.js      <-- [HIGH COHESION] Central Fish, Difficulty & Zone Config
-│   │   ├── marine_service.js   <-- [INTEROPERABILITY] Client for Open-Meteo Marine API Proxy
-│   │   ├── game_renderer.js    <-- [HIGH COHESION] Pure Canvas 2D Visual Rendering Layer
-│   │   ├── game.js             <-- [HIGH COHESION] Game Physics, Events & Mission Briefing
+│   │   ├── fish_config.js      <-- [HIGH COHESION] Central Fish, Marks & Difficulty Config
+│   │   ├── fishpedia.js        <-- [INTEROPERABILITY] Wikipedia Fishpedia Modal Controller
+│   │   ├── game_renderer.js    <-- [HIGH COHESION] Canvas 2D Ocean & Special Fish Renderer
+│   │   ├── game.js             <-- [HIGH COHESION] Physics Simulation, Events & Short Intro
 │   │   ├── sound.js            <-- [HIGH COHESION] Procedural Web Audio Synth & 126 BPM BGM
 │   │   └── auth_ui.js          <-- [CODE REUSE] Shared Password Toggle & Form Audio
 │   ├── css/
 │   │   └── style.css           <-- Pure CSS3 Glassmorphism (ZERO inline CSS)
-│   ├── dashboard.php           <-- Command Hub, Rank Progress & Live Marine Telemetry
-│   ├── game.php                <-- Ocean Arena + Pre-Match Briefing & Field Guide
+│   ├── dashboard.php           <-- Clean Hunter Hub, Rank Progress & Fishpedia Button
+│   ├── game.php                <-- Spacious Ocean Arena + Short Pre-Match Intro
 │   ├── gear.php                <-- Visual Equipment Customizer
 │   ├── leaderboard.php         <-- Olympic Podium & Top Hunters Rankings
 │   ├── index.php / login.php   <-- Hero Showcase & Virtual Identity Sign-In
-│   └── includes/               <-- Reusable Header, Footer & Navigation Dock (nav.php)
+│   └── includes/               <-- Reusable Header, Footer, Nav Dock & Fishpedia Modal
 │
 └── backend/
     ├── config/
-    │   ├── database.php        <-- PDO Singleton, Sessions, Ranks & Ocean Zones
+    │   ├── database.php        <-- PDO Singleton, Sessions & Hunter Rank Helpers
     │   └── http_client.php     <-- Shared cURL HTTP GET JSON Client Helper
     ├── api/
     │   ├── fish.php            <-- API #1: Secure Proxy to Dr. Marc Conrad's Fish API
-    │   └── ocean_weather.php   <-- API #2: Live Proxy to Open-Meteo Marine Telemetry API
+    │   └── fish_info.php       <-- API #2: Live Proxy to Wikipedia Marine Encyclopedia API
     └── actions/                <-- Isolated Controllers (login, register, save_score, settings)
 ```
 
@@ -238,11 +238,11 @@ During your viva tomorrow, explain how your code implements the four assignment 
 
 ### Theme 3: Interoperability (Dual Live REST Web Services)
 - **Three-Tier Architecture:**  
-  `Vanilla JS (Client)` ⟷ `PHP Backend Proxies (fish.php & ocean_weather.php)` ⟷ `External REST APIs`
+  `Vanilla JS (Client)` ⟷ `PHP Backend Proxies (fish.php & fish_info.php)` ⟷ `External REST APIs`
 - **API #1 — Dr. Marc Conrad's Fish Game API (`backend/api/fish.php`):**
   The client NEVER talks directly to Marc Conrad's server to inspect answers. Our PHP proxy queries `https://marcconrad.com/uob/fish/api.php?out=json` via `http_client.php`, keeps the secret solution inside `$_SESSION['current_puzzle']`, sends only the image URL to the browser, and verifies guesses server-side.
-- **API #2 — Open-Meteo Marine Telemetry API (`backend/api/ocean_weather.php`):**
-  Both `dashboard.php` and the Pre-Match Briefing in `game.php` call `MarineService.fetchCondition(zone)` (`marine_service.js`). PHP fetches real-time **wave height (m)**, **sea surface temperature (°C)**, and **current velocity (km/h)** from `https://marine-api.open-meteo.com/v1/marine`, calculates dynamic canvas wave physics + Tide Marks Bonus (`+0%` / `+15%` / `+30%`), and locks that verified bonus into `$_SESSION['marine_condition']` for anti-cheat validation inside `save_score.php`.
+- **API #2 — Wikipedia Marine Encyclopedia REST API (`backend/api/fish_info.php`):**
+  Clicking **Fishpedia / Fish Info** (on `dashboard.php` or inside `game.php`) opens `#fishpediaModal`, powered by `fishpedia.js`. Selecting any fish sends an HTTP GET to `backend/api/fish_info.php?species=...`, which queries `https://en.wikipedia.org/api/rest_v1/page/summary/...` and returns real photographs, scientific classifications, and marine biology summaries cleanly as JSON.
 
 ### Theme 4: Virtual Identity
 - **User Authentication:** Registered users are saved in MySQL with cryptographic `password_hash($pass, PASSWORD_BCRYPT)`.

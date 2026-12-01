@@ -57,10 +57,10 @@ require_once __DIR__ . '/includes/header.php';
             </header>
 
             <h2 class="auth-hero-tagline">
-                Master the Deep. Ride Real Ocean Tides.
+                Catch Rare Fish. Solve Live Puzzles.
             </h2>
             <p class="auth-hero-copy">
-                Command your research vessel across real-world marine zones, hook rare abyssal species, and solve live Golden Oracle puzzles.
+                Steer your boat across sparkling waters, discover real marine species in Fishpedia, and hook the glowing Golden Special Fish!
             </p>
         </div>
 
@@ -68,14 +68,14 @@ require_once __DIR__ . '/includes/header.php';
             <div class="hero-feature-item">
                 <div class="hero-feature-icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-md">
-                        <path d="M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0 2 2 2 2" />
-                        <path d="M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0 2 2 2 2" />
-                        <path d="M12 3v5" />
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="16" x2="12" y2="12" />
+                        <line x1="12" y1="8" x2="12.01" y2="8" />
                     </svg>
                 </div>
                 <div>
-                    <div class="hero-feature-title">Live Marine Weather API</div>
-                    <div class="hero-feature-desc">Real wave heights &amp; sea currents from Open-Meteo trigger tide bonuses.</div>
+                    <div class="hero-feature-title">Fishpedia Encyclopedia API</div>
+                    <div class="hero-feature-desc">Inspect every fish species, marks &amp; live photos via Wikipedia REST API.</div>
                 </div>
             </div>
 

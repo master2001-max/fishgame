@@ -46,14 +46,11 @@ if ($catches > $diffConf['maxCatches']) {
     ], 400);
 }
 
-// 2. Mathematical score ceiling check (accounts for difficulty & verified live tide bonus)
-$tideBonusMult  = isset($_SESSION['marine_condition']['bonusMultiplier'])
-    ? min(1.30, max(1.00, (float)$_SESSION['marine_condition']['bonusMultiplier']))
-    : 1.00;
+// 2. Mathematical score ceiling check
 $maxFishBase    = 500;
 $pearlBonus     = 500;
 $oracleBonus    = 800;
-$theoreticalMax = ceil(($catches * $maxFishBase + $pearlBonus + $oracleBonus) * $diffConf['multiplier'] * $tideBonusMult);
+$theoreticalMax = ceil(($catches * $maxFishBase + $pearlBonus + $oracleBonus) * $diffConf['multiplier']);
 
 if ($catches === 0 && $score > ($pearlBonus * $diffConf['multiplier'])) {
     sendJsonResponse(['success' => false, 'error' => 'Anti-cheat: Cannot earn points without catching fish.'], 400);

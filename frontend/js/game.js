@@ -2,23 +2,33 @@
  * Fish Catcher - Main Game Controller & Physics Simulation
  * File: frontend/js/game.js
  * 
- * Demonstrates ALL FOUR Assignment Themes:
+ * Demonstrates ALL FOUR Assignment Themes cleanly:
  * - Theme A (Low Coupling & High Cohesion):
- *     Config lives in fish_config.js, audio in sound.js, weather API in marine_service.js,
- *     canvas drawing in game_renderer.js, and this controller coordinates state & physics.
+ *     Config lives in fish_config.js, audio in sound.js, Wikipedia API in fishpedia.js,
+ *     canvas drawing in game_renderer.js, and this controller manages physics & state.
  * - Theme B (Event-Driven Programming):
- *     Clean DOM & Canvas addEventListener() bindings for steering, casting, briefing,
- *     pause menu, audio toggle, zone selector, and riddle submission.
+ *     Clean addEventListener() handlers for boat steering, hook casting, short intro,
+ *     Fishpedia API modal, pause menu, audio toggle, and Oracle quiz submission.
  * - Theme C (Interoperability):
- *     1) Dr. Marc Conrad Fish API via backend/api/fish.php (on catching Special Oracle Fish).
- *     2) Open-Meteo Marine Telemetry API via backend/api/ocean_weather.php (dynamic waves & tide bonus).
+ *     1) Dr. Marc Conrad Fish API (backend/api/fish.php) on catching Special Oracle Fish.
+ *     2) Wikipedia Fishpedia REST API (backend/api/fish_info.php) via Fish Info button.
  * - Theme D (Virtual Identity):
- *     User session configuration, lure rig, difficulty progression, and score saving.
+ *     User session configuration, lure rig, sequential progression, and anti-cheat score save.
  */
 
 const LOGICAL_W = 880;
 const LOGICAL_H = 460;
 const WATER_SURFACE_Y = 78;
+
+const DEFAULT_OCEAN_THEME = {
+    skyTop: '#04142c',
+    skyBottom: '#164e78',
+    waterTop: '#0369a1',
+    waterMid: '#074674',
+    waterDeep: '#021024',
+    rayColor: 'rgba(125, 211, 252, 0.14)',
+    moonColor: '#e0f2fe',
+};
 
 const LURE_STYLES = {
     steel: {
@@ -41,13 +51,8 @@ const LURE_STYLES = {
     },
 };
 
-// ========================================================
-// ENTITY FACTORY HELPERS
-// ========================================================
 function getSpeciesCatalog() {
-    return (typeof window !== 'undefined' && Array.isArray(window.FISH_SPECIES) && window.FISH_SPECIES.length > 0)
-        ? window.FISH_SPECIES
-        : [];
+    return (typeof window !== 'undefined' && Array.isArray(window.FISH_SPECIES)) ? window.FISH_SPECIES : [];
 }
 
 function getDiffTable() {
@@ -70,8 +75,7 @@ function createFishEntity(species, startOffscreen = false) {
     return {
         kind: 'fish',
         species,
-        x,
-        y,
+        x, y,
         baseY: y,
         dir,
         speed: species.speedBase * (0.9 + Math.random() * 0.22),
@@ -108,7 +112,7 @@ function pickNextSpecies(level) {
     if (!species.length) return null;
 
     const oracleFish = species.find((f) => f.isSpecial || f.id === 'oracle');
-    if (oracleFish && Math.random() < 0.25) {
+    if (oracleFish && Math.random() < 0.28) {
         return oracleFish;
     }
 
@@ -116,14 +120,10 @@ function pickNextSpecies(level) {
     if (!normal.length) return species[0];
 
     const levelBias = Math.min(1.0, (level - 1) / 5);
-    const roll = Math.random();
-    const index = Math.min(normal.length - 1, Math.floor(Math.pow(roll, 1 - levelBias * 0.45) * normal.length));
+    const index = Math.min(normal.length - 1, Math.floor(Math.pow(Math.random(), 1 - levelBias * 0.45) * normal.length));
     return normal[index];
 }
 
-// ========================================================
-// MAIN GAME CONTROLLER CLASS
-// ========================================================
 class FishCatcherGame {
     constructor() {
         const boot = window.GAME_BOOTSTRAP || {};
@@ -131,54 +131,35 @@ class FishCatcherGame {
         this.level = boot.level || 1;
         this.targetMarks = boot.targetMarks || 500;
         this.resumeSession = boot.resumeSession || null;
-        this.settings = boot.settings || { music: true, sfx: true, difficulty: 'Easy', lureStyle: 'biolum', zone: 'reef' };
-        if (!this.settings.zone) this.settings.zone = 'reef';
+        this.settings = boot.settings || { music: true, sfx: true, difficulty: 'Easy', lureStyle: 'biolum' };
 
         const diffTable = getDiffTable();
         this.diffConf = diffTable[this.difficulty] || diffTable.Easy;
-
-        // Live Open-Meteo Marine Telemetry state (populated via PHP proxy)
-        this.marine = {
-            zoneId: this.settings.zone,
-            tideLabel: 'Calm Tide',
-            tideLevel: 'calm',
-            bonusMultiplier: 1.0,
-            bonusPercent: 0,
-            waveScale: 1.0,
-            fishSpeedBoost: 1.0,
-        };
 
         // Match State ('briefing' | 'playing' | 'won' | 'lost')
         this.score = this.resumeSession ? this.resumeSession.score : 0;
         this.catches = this.resumeSession ? this.resumeSession.catches : 0;
         this.timeLeft = this.resumeSession ? this.resumeSession.timeLeft : this.diffConf.duration;
-        this.comboCount = 0;
-        this.lastCatchAt = 0;
         this.isPaused = false;
         this.isOracleOpen = false;
-        this.missionStatus = 'briefing'; // Show Mission Briefing before countdown begins
+        this.isFishpediaOpen = false;
+        this.missionStatus = 'briefing';
 
-        // Canvas Context
         this.canvas = document.getElementById('gameCanvas');
         this.ctx = this.canvas.getContext('2d');
         this.dpr = Math.min(window.devicePixelRatio || 1, 2);
         this.canvas.width = LOGICAL_W * this.dpr;
         this.canvas.height = LOGICAL_H * this.dpr;
 
-        // HUD & Modal Elements
         this.hudScore = document.getElementById('hudScore');
-        this.hudCatches = document.getElementById('hudCatches');
-        this.hudCombo = document.getElementById('hudCombo');
         this.hudProgressBar = document.getElementById('hudProgressBar');
         this.hudTimer = document.getElementById('hudTimer');
-        this.hudTideBadge = document.getElementById('hudTideBadge');
         this.catchBanner = document.getElementById('catchBanner');
         this.briefingModal = document.getElementById('briefingModal');
         this.pauseModal = document.getElementById('pauseModal');
         this.oracleModal = document.getElementById('oracleModal');
         this.outcomeModal = document.getElementById('outcomeModal');
 
-        // Simulation State
         this.sim = {
             time: 0,
             boatX: LOGICAL_W / 2,
@@ -190,7 +171,7 @@ class FishCatcherGame {
             jellyfishes: [],
             pearl: Math.random() < 0.65 ? createPearlEntity() : null,
             pearlCooldown: 6,
-            bubbles: Array.from({ length: 26 }, () => ({
+            bubbles: Array.from({ length: 24 }, () => ({
                 x: Math.random() * LOGICAL_W,
                 y: WATER_SURFACE_Y + Math.random() * (LOGICAL_H - WATER_SURFACE_Y),
                 r: 1.2 + Math.random() * 3.2,
@@ -214,12 +195,22 @@ class FishCatcherGame {
         this.initFishes();
         this.initEventListeners();
         this.updateSoundUI();
-        this.populateBriefingGuide();
-        this.loadMarineTelemetry(this.settings.zone);
         this.showBriefingModal(Boolean(this.resumeSession));
         this.startCountdown();
         this.startAutoSave();
         this.updateHUD();
+
+        if (window.FishpediaController) {
+            window.FishpediaController.init({
+                onClose: () => {
+                    this.isFishpediaOpen = false;
+                    if (this.missionStatus === 'playing' && !this.isOracleOpen) {
+                        this.isPaused = false;
+                        if (window.soundEngine && this.settings.music) window.soundEngine.startBGM();
+                    }
+                }
+            });
+        }
 
         this.animationId = requestAnimationFrame((now) => this.render(now));
     }
@@ -230,7 +221,8 @@ class FishCatcherGame {
         const initial = [];
         const oracle = species.find((f) => f.isSpecial || f.id === 'oracle');
 
-        if (oracle && Math.random() < 0.40) {
+        // Guarantee 1 Special Golden Oracle Fish swims on screen often for showcase clarity
+        if (oracle) {
             initial.push(oracle);
         }
         while (initial.length < count) {
@@ -244,87 +236,6 @@ class FishCatcherGame {
         );
     }
 
-    // ========================================================
-    // INTEROPERABILITY #2: OPEN-METEO MARINE TELEMETRY
-    // ========================================================
-    async loadMarineTelemetry(zoneId) {
-        if (!window.MarineService) return;
-        try {
-            const data = await window.MarineService.fetchCondition(zoneId);
-            this.marine = {
-                zoneId: data.zone.id,
-                tideLabel: data.gameplay.tideLabel,
-                tideLevel: data.gameplay.tideLevel,
-                bonusMultiplier: data.gameplay.bonusMultiplier,
-                bonusPercent: data.gameplay.bonusPercent,
-                waveScale: data.gameplay.waveScale,
-                fishSpeedBoost: data.gameplay.fishSpeedBoost,
-            };
-
-            window.MarineService.renderTelemetryWidget(data, {
-                zoneTitle: document.getElementById('briefingZoneName'),
-                zoneRegion: document.getElementById('briefingZoneRegion'),
-                waveHeight: document.getElementById('briefingWave'),
-                seaTemp: document.getElementById('briefingTemp'),
-                currentVel: document.getElementById('briefingCurrent'),
-                tideLabel: document.getElementById('briefingTide'),
-                advisory: document.getElementById('briefingAdvisory'),
-                sourceBadge: document.getElementById('briefingApiBadge'),
-                bonusPill: document.getElementById('briefingBonusPill'),
-            });
-
-            if (this.hudTideBadge) {
-                const bonusStr = data.gameplay.bonusPercent > 0 ? `+${data.gameplay.bonusPercent}%` : 'Normal';
-                this.hudTideBadge.textContent = `${data.zone.name} · ${data.telemetry.waveHeight}m (${bonusStr})`;
-            }
-
-            // Re-render species point values in briefing with live tide multiplier
-            this.populateBriefingGuide();
-        } catch (err) {
-            console.warn('Marine API fallback active:', err);
-        }
-    }
-
-    populateBriefingGuide() {
-        const listEl = document.getElementById('briefingFishList');
-        if (!listEl) return;
-
-        const species = getSpeciesCatalog();
-        const totalMult = (this.diffConf.scoreMultiplier || 1) * (this.marine.bonusMultiplier || 1);
-
-        listEl.innerHTML = '';
-        species.forEach((sp) => {
-            const actualPts = Math.round(sp.points * totalMult);
-            const isSpecial = Boolean(sp.isSpecial || sp.id === 'oracle');
-
-            const card = document.createElement('div');
-            card.className = `briefing-fish-chip ${isSpecial ? 'is-special' : ''}`;
-
-            const swatch = document.createElement('span');
-            swatch.className = 'briefing-fish-dot';
-            swatch.style.backgroundColor = sp.color;
-
-            const info = document.createElement('div');
-            info.className = 'briefing-fish-info';
-
-            const nameEl = document.createElement('div');
-            nameEl.className = 'briefing-fish-name';
-            nameEl.textContent = isSpecial ? `★ ${sp.name}` : sp.name;
-
-            const metaEl = document.createElement('div');
-            metaEl.className = 'briefing-fish-meta';
-            metaEl.textContent = isSpecial
-                ? `${actualPts} pts + Marc Conrad API (+200)`
-                : `${sp.rarity} · +${actualPts} marks`;
-
-            info.appendChild(nameEl);
-            info.appendChild(metaEl);
-            card.appendChild(swatch);
-            card.appendChild(info);
-            listEl.appendChild(card);
-        });
-    }
-
     showBriefingModal(isResume = false) {
         this.missionStatus = 'briefing';
         if (window.soundEngine) window.soundEngine.stopBGM();
@@ -333,24 +244,19 @@ class FishCatcherGame {
         const resumeBadge = document.getElementById('briefingResumeNote');
 
         if (startBtnText) {
-            startBtnText.textContent = isResume ? 'Resume Expedition' : `Deploy Hook · Start Level ${this.level}`;
+            startBtnText.textContent = isResume ? 'Resume Hunt!' : 'Start Hunt!';
         }
         if (resumeBadge) {
             resumeBadge.style.display = isResume ? 'block' : 'none';
             if (isResume) {
-                resumeBadge.textContent = `Resuming saved progress: ${this.score.toLocaleString()} marks · ${this.timeLeft}s remaining`;
+                resumeBadge.textContent = `Resuming saved game: ${this.score.toLocaleString()} marks · ${this.timeLeft}s left`;
             }
         }
-
-        if (this.briefingModal) {
-            this.briefingModal.style.display = 'flex';
-        }
+        if (this.briefingModal) this.briefingModal.style.display = 'flex';
     }
 
     startMissionFromBriefing() {
-        if (this.briefingModal) {
-            this.briefingModal.style.display = 'none';
-        }
+        if (this.briefingModal) this.briefingModal.style.display = 'none';
         this.missionStatus = 'playing';
         this.isPaused = false;
 
@@ -359,12 +265,25 @@ class FishCatcherGame {
             window.soundEngine.setSfxEnabled(this.settings.sfx);
             window.soundEngine.setMusicEnabled(this.settings.music);
             window.soundEngine.playCast();
-            if (this.settings.music) {
-                window.soundEngine.startBGM();
-            }
+            if (this.settings.music) window.soundEngine.startBGM();
         }
         this.updateSoundUI();
         this.updateHUD();
+    }
+
+    openFishpediaModal() {
+        if (window.soundEngine) {
+            window.soundEngine.ensureContext();
+            window.soundEngine.playClick();
+            window.soundEngine.stopBGM();
+        }
+        this.isFishpediaOpen = true;
+        if (this.missionStatus === 'playing') {
+            this.isPaused = true;
+        }
+        if (window.FishpediaController) {
+            window.FishpediaController.open();
+        }
     }
 
     updateSoundUI() {
@@ -376,8 +295,6 @@ class FishCatcherGame {
         const isAudioActive = Boolean(this.settings.sfx || this.settings.music);
         btn.classList.toggle('sound-active', isAudioActive);
         btn.classList.toggle('sound-muted', !isAudioActive);
-        btn.title = isAudioActive ? 'Audio ON (Click to Mute)' : 'Audio MUTED (Click to Enable)';
-
         if (label) label.textContent = isAudioActive ? 'Audio: ON' : 'Audio: MUTED';
         if (iconWrap) {
             iconWrap.innerHTML = isAudioActive
@@ -386,9 +303,6 @@ class FishCatcherGame {
         }
     }
 
-    // ========================================================
-    // EVENT LISTENERS (THEME B: EVENT-DRIVEN PROGRAMMING)
-    // ========================================================
     initEventListeners() {
         const getCanvasX = (clientX) => {
             const rect = this.canvas.getBoundingClientRect();
@@ -412,13 +326,17 @@ class FishCatcherGame {
         });
 
         window.addEventListener('keydown', (e) => {
-            if (this.missionStatus === 'briefing' && (e.key === 'Enter' || e.key === ' ')) {
+            if (this.missionStatus === 'briefing' && !this.isFishpediaOpen && (e.key === 'Enter' || e.key === ' ')) {
                 e.preventDefault();
                 this.startMissionFromBriefing();
                 return;
             }
 
             if (e.key === 'Escape' || e.key.toLowerCase() === 'p') {
+                if (this.isFishpediaOpen && window.FishpediaController) {
+                    window.FishpediaController.close();
+                    return;
+                }
                 if (this.missionStatus === 'playing') {
                     e.preventDefault();
                     this.togglePause();
@@ -428,56 +346,22 @@ class FishCatcherGame {
 
             if (this.isPaused || this.missionStatus !== 'playing') return;
 
-            if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
-                this.sim.keys.left = true;
-            } else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') {
-                this.sim.keys.right = true;
-            } else if (e.key === ' ' || e.key === 'ArrowDown') {
+            if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') this.sim.keys.left = true;
+            else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') this.sim.keys.right = true;
+            else if (e.key === ' ' || e.key === 'ArrowDown') {
                 e.preventDefault();
                 this.triggerDrop();
             }
         });
 
         window.addEventListener('keyup', (e) => {
-            if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
-                this.sim.keys.left = false;
-            } else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') {
-                this.sim.keys.right = false;
-            }
+            if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') this.sim.keys.left = false;
+            else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') this.sim.keys.right = false;
         });
 
-        // Mission Briefing Start Button
-        document.getElementById('startMissionBtn')?.addEventListener('click', () => {
-            this.startMissionFromBriefing();
-        });
-
-        // Briefing Zone Switcher Buttons (live Open-Meteo API reload)
-        document.querySelectorAll('.briefing-zone-pill').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                if (window.soundEngine) {
-                    window.soundEngine.ensureContext();
-                    window.soundEngine.playClick();
-                }
-                const zoneId = btn.getAttribute('data-zone');
-                document.querySelectorAll('.briefing-zone-pill').forEach((b) => b.classList.remove('active'));
-                btn.classList.add('active');
-                this.settings.zone = zoneId;
-                this.loadMarineTelemetry(zoneId);
-                fetch('../backend/actions/update_settings.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ zone: zoneId })
-                }).catch(() => {});
-            });
-        });
-
-        // Mid-match Field Guide / Briefing button
-        document.getElementById('fieldGuideBtn')?.addEventListener('click', () => {
-            if (window.soundEngine) window.soundEngine.playClick();
-            if (this.missionStatus === 'playing') {
-                this.showBriefingModal(true);
-            }
-        });
+        document.getElementById('startMissionBtn')?.addEventListener('click', () => this.startMissionFromBriefing());
+        document.getElementById('introFishInfoBtn')?.addEventListener('click', () => this.openFishpediaModal());
+        document.getElementById('fishInfoBtn')?.addEventListener('click', () => this.openFishpediaModal());
 
         document.getElementById('pauseBtn')?.addEventListener('click', () => {
             if (window.soundEngine) window.soundEngine.playClick();
@@ -486,33 +370,25 @@ class FishCatcherGame {
 
         document.getElementById('muteBtn')?.addEventListener('click', () => {
             if (window.soundEngine) window.soundEngine.ensureContext();
-            const newActiveState = (!this.settings.sfx && !this.settings.music);
-            this.settings.sfx = newActiveState;
-            this.settings.music = newActiveState;
+            const active = (!this.settings.sfx && !this.settings.music);
+            this.settings.sfx = active;
+            this.settings.music = active;
 
             if (window.soundEngine) {
-                window.soundEngine.setSfxEnabled(this.settings.sfx);
-                window.soundEngine.setMusicEnabled(this.settings.music);
-                if (newActiveState) {
+                window.soundEngine.setSfxEnabled(active);
+                window.soundEngine.setMusicEnabled(active);
+                if (active) {
                     window.soundEngine.playClick();
-                    if (this.missionStatus === 'playing' && !this.isPaused) {
-                        window.soundEngine.startBGM();
-                    }
+                    if (this.missionStatus === 'playing' && !this.isPaused) window.soundEngine.startBGM();
                 } else {
                     window.soundEngine.stopBGM();
                 }
             }
             this.updateSoundUI();
-            if (this.catchBanner) {
-                this.catchBanner.textContent = newActiveState
-                    ? 'Audio & Energetic Arcade BGM Enabled!'
-                    : 'Audio Muted (Silent Mode)';
-            }
-
             fetch('../backend/actions/update_settings.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ music: this.settings.music, sfx: this.settings.sfx })
+                body: JSON.stringify({ music: active, sfx: active })
             }).catch(() => {});
         });
 
@@ -549,11 +425,8 @@ class FishCatcherGame {
 
         document.getElementById('primaryOutcomeBtn')?.addEventListener('click', () => {
             if (window.soundEngine) window.soundEngine.playClick();
-            if (this.missionStatus === 'won') {
-                this.advanceToNextStage();
-            } else {
-                this.restartMission();
-            }
+            if (this.missionStatus === 'won') this.advanceToNextStage();
+            else this.restartMission();
         });
     }
 
@@ -581,9 +454,7 @@ class FishCatcherGame {
                     this.timeLeft -= 1;
                     this.updateHUD();
                 }
-                if (this.timeLeft <= 0) {
-                    this.handleMissionOutcome();
-                }
+                if (this.timeLeft <= 0) this.handleMissionOutcome();
             }
         }, 1000);
     }
@@ -597,16 +468,13 @@ class FishCatcherGame {
 
         window.addEventListener('beforeunload', () => {
             if (this.missionStatus === 'playing' && this.timeLeft > 0) {
-                navigator.sendBeacon(
-                    '../backend/actions/save_session.php',
-                    JSON.stringify({
-                        difficulty: this.difficulty,
-                        level: this.level,
-                        score: this.score,
-                        catches: this.catches,
-                        timeLeft: this.timeLeft
-                    })
-                );
+                navigator.sendBeacon('../backend/actions/save_session.php', JSON.stringify({
+                    difficulty: this.difficulty,
+                    level: this.level,
+                    score: this.score,
+                    catches: this.catches,
+                    timeLeft: this.timeLeft
+                }));
             }
         });
     }
@@ -629,12 +497,6 @@ class FishCatcherGame {
 
     updateHUD() {
         if (this.hudScore) this.hudScore.textContent = this.score.toLocaleString();
-        if (this.hudCatches) this.hudCatches.textContent = this.catches;
-        if (this.hudCombo) {
-            this.hudCombo.textContent = this.comboCount > 1 ? `x${this.comboCount} STREAK` : 'READY';
-            this.hudCombo.classList.toggle('is-hot', this.comboCount > 1);
-        }
-
         const pct = Math.min(100, Math.round((this.score / this.targetMarks) * 100));
         if (this.hudProgressBar) this.hudProgressBar.style.width = `${pct}%`;
 
@@ -642,7 +504,6 @@ class FishCatcherGame {
             const mins = Math.floor(this.timeLeft / 60);
             const secs = this.timeLeft % 60;
             this.hudTimer.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-
             this.hudTimer.classList.remove('timer-warning', 'timer-danger');
             if (this.timeLeft <= 8) this.hudTimer.classList.add('timer-danger');
             else if (this.timeLeft <= 15) this.hudTimer.classList.add('timer-warning');
@@ -650,7 +511,7 @@ class FishCatcherGame {
     }
 
     // ========================================================
-    // INTEROPERABILITY #1: DR. MARC CONRAD FISH API RIDDLE
+    // MARC CONRAD FISH API ORACLE QUIZ
     // ========================================================
     async openOracleChallenge() {
         this.isPaused = true;
@@ -676,7 +537,6 @@ class FishCatcherGame {
         try {
             const res = await fetch('../backend/api/fish.php?action=challenge');
             const data = await res.json();
-
             if (data.success) {
                 this.currentPuzzleId = data.puzzleId;
                 const reveal = () => {
@@ -688,15 +548,15 @@ class FishCatcherGame {
                 img.src = data.imageUrl;
                 if (img.complete) reveal();
             } else {
-                throw new Error(data.error || 'Failed to summon riddle.');
+                throw new Error(data.error || 'Failed to load quiz.');
             }
         } catch (err) {
             loading.style.display = 'none';
             content.style.display = 'flex';
             banner.style.display = 'block';
             banner.classList.add('banner-wrong');
-            document.getElementById('oracleResultTitle').textContent = 'Oracle Connection Timeout';
-            document.getElementById('oracleResultMessage').textContent = 'Please close and continue hunting.';
+            document.getElementById('oracleResultTitle').textContent = 'Connection Timeout';
+            document.getElementById('oracleResultMessage').textContent = 'Please continue hunting.';
         }
     }
 
@@ -715,7 +575,6 @@ class FishCatcherGame {
 
         try {
             if (window.soundEngine) window.soundEngine.playClick();
-
             const res = await fetch('../backend/api/fish.php?action=verify', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -728,22 +587,20 @@ class FishCatcherGame {
 
             if (result.correct) {
                 banner.classList.add('banner-correct');
-                title.textContent = 'Riddle Solved!';
+                title.textContent = 'Awesome! Correct!';
                 msg.textContent = result.message;
-
                 this.score += result.bonusMarks;
                 this.updateHUD();
                 if (window.soundEngine) window.soundEngine.playLevelUp();
-                this.catchBanner.textContent = `Oracle Solved! +${result.bonusMarks} Bonus Marks!`;
+                this.catchBanner.textContent = `Special Quiz Solved! +${result.bonusMarks} Bonus Marks!`;
             } else {
                 banner.classList.add('banner-wrong');
-                title.textContent = 'Incorrect Guess!';
+                title.textContent = 'Oops! Not Quite!';
                 msg.textContent = result.message;
-
                 this.score = Math.max(0, this.score - (result.penaltyMarks || 50));
                 this.updateHUD();
                 if (window.soundEngine) window.soundEngine.playZap();
-                this.catchBanner.textContent = `Wrong Oracle Guess! -${result.penaltyMarks || 50} Penalty Deducted.`;
+                this.catchBanner.textContent = `Wrong Quiz Answer! -${result.penaltyMarks || 50} marks.`;
             }
         } catch (err) {
             console.error('Verification error:', err);
@@ -764,9 +621,6 @@ class FishCatcherGame {
         }
     }
 
-    // ========================================================
-    // MISSION OUTCOME & ANTI-CHEAT SUBMISSION
-    // ========================================================
     async handleMissionOutcome() {
         if (this.missionStatus !== 'playing') return;
         if (window.soundEngine) window.soundEngine.stopBGM();
@@ -800,7 +654,6 @@ class FishCatcherGame {
 
     showOutcomeModal(won, isNewHighScore) {
         this.outcomeModal.style.display = 'flex';
-
         const title = document.getElementById('outcomeTitle');
         const subtitle = document.getElementById('outcomeSubtitle');
         const iconCircle = document.getElementById('outcomeIconCircle');
@@ -825,14 +678,14 @@ class FishCatcherGame {
             iconCircle.classList.add('outcome-won');
             iconCircle.textContent = '★';
             title.textContent = (this.level === 6) ? `${this.difficulty} Mode Cleared!` : `Level ${this.level} Complete!`;
-            subtitle.textContent = `Target reached under ${this.marine.tideLabel} conditions!`;
+            subtitle.textContent = `Great catch on ${this.difficulty} waters!`;
             shortfallMsg.style.display = 'none';
-            primaryBtnText.textContent = (this.level === 6) ? 'Conquer Next Difficulty' : `Next Level (Lv. ${this.level + 1})`;
+            primaryBtnText.textContent = (this.level === 6) ? 'Play Next Difficulty' : `Next Level (Lv. ${this.level + 1})`;
         } else {
             iconCircle.classList.add('outcome-lost');
             iconCircle.textContent = '⚓';
             title.textContent = "Time's Up!";
-            subtitle.textContent = `Collect ${this.targetMarks.toLocaleString()} marks before the clock hits zero.`;
+            subtitle.textContent = `Collect ${this.targetMarks.toLocaleString()} marks to clear the level.`;
             shortfallMsg.style.display = 'block';
             shortfallMsg.textContent = `Short by ${(this.targetMarks - this.score).toLocaleString()} marks`;
             primaryBtnText.textContent = `Retry Level ${this.level}`;
@@ -860,48 +713,33 @@ class FishCatcherGame {
     restartMission() {
         this.score = 0;
         this.catches = 0;
-        this.comboCount = 0;
         this.timeLeft = this.diffConf.duration;
         this.missionStatus = 'playing';
         this.isPaused = false;
         this.pauseModal.style.display = 'none';
         this.outcomeModal.style.display = 'none';
-        this.catchBanner.textContent = `Target: ${this.targetMarks.toLocaleString()} marks · Steer with mouse or A/D · Click or Space to drop hook`;
-        if (window.soundEngine && this.settings.music) {
-            window.soundEngine.startBGM();
-        }
+        this.catchBanner.textContent = `Goal: ${this.targetMarks.toLocaleString()} marks · Mouse or A/D to steer · Click or Space to cast hook`;
+        if (window.soundEngine && this.settings.music) window.soundEngine.startBGM();
         this.initFishes();
         this.updateHUD();
     }
 
-    // ========================================================
-    // SIMULATION PHYSICS & RENDER ORCHESTRATION
-    // ========================================================
     render(now) {
         const dt = Math.min((now - this.sim.lastTime) / 1000, 0.05);
         this.sim.lastTime = now;
 
-        const waveAmp = 3.5 * (this.marine.waveScale || 1.0);
         const getWaveHeight = (x, t) =>
-            WATER_SURFACE_Y +
-            Math.sin(x * 0.018 + t * 2.1) * waveAmp +
-            Math.cos(x * 0.032 - t * 1.6) * (2 * (this.marine.waveScale || 1.0));
+            WATER_SURFACE_Y + Math.sin(x * 0.018 + t * 2.1) * 3.5 + Math.cos(x * 0.032 - t * 1.6) * 2;
 
         if (!this.isPaused && !this.isOracleOpen && this.missionStatus === 'playing') {
             this.updatePhysics(dt, getWaveHeight);
         } else {
-            // Subtle idle ocean breathing animation during briefing
-            this.sim.time += dt * 0.5;
+            this.sim.time += dt * 0.6;
         }
 
         const ctx = this.ctx;
         ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
         ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
-
-        const zoneThemes = window.OCEAN_ZONE_THEMES || {};
-        const zoneTheme = zoneThemes[this.marine.zoneId] || zoneThemes.reef || {
-            skyTop: '#04142c', skyBottom: '#164e78', waterTop: '#0369a1', waterMid: '#074674', waterDeep: '#021024', rayColor: 'rgba(125,211,252,0.14)'
-        };
 
         if (window.OceanRenderer) {
             window.OceanRenderer.drawScene(ctx, {
@@ -909,8 +747,8 @@ class FishCatcherGame {
                 logicalH: LOGICAL_H,
                 waterSurfaceY: WATER_SURFACE_Y,
                 sim: this.sim,
-                zoneTheme,
-                marineGameplay: this.marine,
+                zoneTheme: DEFAULT_OCEAN_THEME,
+                marineGameplay: null,
                 activeLure: LURE_STYLES[this.settings.lureStyle] || LURE_STYLES.biolum,
                 missionStatus: this.missionStatus,
                 getWaveHeight
@@ -932,10 +770,9 @@ class FishCatcherGame {
 
         const hookX = this.sim.boatX + 34;
         const levelSpeedBoost = 1 + (this.level - 1) * 0.06;
-        const marineBoost = this.marine.fishSpeedBoost || 1.0;
 
         this.sim.fishes.forEach((fish) => {
-            fish.x += fish.dir * fish.speed * this.diffConf.speedMultiplier * levelSpeedBoost * marineBoost * 60 * dt;
+            fish.x += fish.dir * fish.speed * this.diffConf.speedMultiplier * levelSpeedBoost * 60 * dt;
             fish.y = fish.baseY + Math.sin(this.sim.time * 2.4 + fish.phase) * fish.bobAmp;
             if (fish.dir > 0 && fish.x > LOGICAL_W + 75) fish.x = -75;
             if (fish.dir < 0 && fish.x < -75) fish.x = LOGICAL_W + 75;
@@ -956,9 +793,7 @@ class FishCatcherGame {
             }
         } else {
             this.sim.pearlCooldown -= dt;
-            if (this.sim.pearlCooldown <= 0) {
-                this.sim.pearl = createPearlEntity();
-            }
+            if (this.sim.pearlCooldown <= 0) this.sim.pearl = createPearlEntity();
         }
 
         const restHookY = getWaveHeight(hookX, this.sim.time) + 12;
@@ -973,13 +808,11 @@ class FishCatcherGame {
                 this.spawnParticles(hookX, WATER_SURFACE_Y + 2, '#bae6fd', 10, 2.4);
             }
 
-            // Jellyfish Hazard Check
             for (const jelly of this.sim.jellyfishes) {
                 if (Math.hypot(hookX - jelly.x, this.sim.hookY - jelly.y) < 26) {
                     this.sim.hookState = 'retracting';
                     const penalty = this.diffConf.zapPenalty || 75;
                     this.score = Math.max(0, this.score - penalty);
-                    this.comboCount = 0;
                     this.sim.shakeTime = 0.25;
                     this.updateHUD();
                     this.catchBanner.textContent = `Zapped by Jellyfish! -${penalty} marks`;
@@ -990,7 +823,6 @@ class FishCatcherGame {
                 }
             }
 
-            // Pearl Oyster Check
             if (this.sim.hookState === 'dropping' && this.sim.pearl) {
                 if (Math.hypot(hookX - this.sim.pearl.x, this.sim.hookY - this.sim.pearl.y) < 26) {
                     this.sim.caughtEntity = { ...this.sim.pearl };
@@ -1002,7 +834,6 @@ class FishCatcherGame {
                 }
             }
 
-            // Fish Catch Check
             if (this.sim.hookState === 'dropping') {
                 for (let i = 0; i < this.sim.fishes.length; i++) {
                     const fish = this.sim.fishes[i];
@@ -1015,7 +846,7 @@ class FishCatcherGame {
                             window.soundEngine.playCatch(fish.species.rarity === 'Rare' || fish.species.rarity === 'Legendary');
                         }
                         if (fish.species.isSpecial || fish.species.id === 'oracle') {
-                            this.catchBanner.textContent = 'Hooked Golden Oracle Fish! Marc Conrad API Challenge Activated!';
+                            this.catchBanner.textContent = 'Hooked Golden Special Fish! Opening Bonus Quiz!';
                             this.openOracleChallenge();
                         }
                         break;
@@ -1025,7 +856,6 @@ class FishCatcherGame {
 
             if (this.sim.hookState === 'dropping' && this.sim.hookY >= LOGICAL_H - 28) {
                 this.sim.hookState = 'retracting';
-                this.comboCount = 0;
                 if (window.soundEngine) window.soundEngine.playMiss();
             }
         } else if (this.sim.hookState === 'retracting') {
@@ -1046,26 +876,20 @@ class FishCatcherGame {
                     this.spawnParticles(hookX, WATER_SURFACE_Y, '#e0f2fe', 12, 2.8);
 
                     if (this.sim.caughtEntity.kind === 'pearl') {
-                        const bonusMarks = Math.round(250 * this.diffConf.scoreMultiplier * this.marine.bonusMultiplier);
+                        const bonusMarks = Math.round(250 * this.diffConf.scoreMultiplier);
                         this.score += bonusMarks;
                         this.timeLeft += 5;
                         this.updateHUD();
                         this.spawnPopup(hookX, WATER_SURFACE_Y - 10, `+${bonusMarks} & +5s!`, '#fde047', 17);
                         this.catchBanner.textContent = `Sunken Pearl! +${bonusMarks} marks & +5s Time`;
                     } else {
-                        const nowSec = performance.now() / 1000;
-                        this.comboCount = (nowSec - this.lastCatchAt <= 6) ? this.comboCount + 1 : 1;
-                        this.lastCatchAt = nowSec;
-
                         const sp = this.sim.caughtEntity.species;
-                        const earned = Math.round(sp.points * this.diffConf.scoreMultiplier * this.marine.bonusMultiplier);
+                        const earned = Math.round(sp.points * this.diffConf.scoreMultiplier);
                         this.score += earned;
                         this.catches += 1;
                         this.updateHUD();
-
-                        const label = this.comboCount > 1 ? `+${earned} (x${this.comboCount})` : `+${earned}`;
-                        this.spawnPopup(hookX, WATER_SURFACE_Y - 8, label, sp.color, 17);
-                        this.catchBanner.textContent = `Caught ${sp.name} · +${earned} marks${this.marine.bonusPercent > 0 ? ` (${this.marine.tideLabel})` : ''}`;
+                        this.spawnPopup(hookX, WATER_SURFACE_Y - 8, `+${earned}`, sp.color, 17);
+                        this.catchBanner.textContent = `Caught ${sp.name} · +${earned} marks`;
                     }
 
                     this.sim.caughtEntity = null;
@@ -1100,9 +924,7 @@ class FishCatcherGame {
             if (pop.life <= 0) this.sim.popups.splice(i, 1);
         }
 
-        if (this.sim.shakeTime > 0) {
-            this.sim.shakeTime = Math.max(0, this.sim.shakeTime - dt);
-        }
+        if (this.sim.shakeTime > 0) this.sim.shakeTime = Math.max(0, this.sim.shakeTime - dt);
     }
 
     spawnParticles(x, y, color, count = 12, speed = 2.6) {

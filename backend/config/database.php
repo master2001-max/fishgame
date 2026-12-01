@@ -104,53 +104,6 @@ function getDefaultSettings() {
         'sfx'        => true,
         'difficulty' => 'Easy',
         'lureStyle'  => 'biolum',
-        'zone'       => 'reef',
-    ];
-}
-
-/**
- * Returns supported expedition fishing zones for Open-Meteo Marine API.
- * Centralizing this avoids duplicating coordinates across pages and proxies.
- * @return array
- */
-function getOceanZones() {
-    return [
-        'reef' => [
-            'id'    => 'reef',
-            'name'  => 'Great Barrier Reef',
-            'region'=> 'Coral Sea, Australia',
-            'lat'   => -18.2871,
-            'lon'   => 147.6992,
-            'theme' => 'tropical',
-            'desc'  => 'Warm sunlit coral shallows teeming with reef fish.',
-        ],
-        'bay' => [
-            'id'    => 'bay',
-            'name'  => 'Emerald Bay',
-            'region'=> 'Indian Ocean, Sri Lanka',
-            'lat'   => 6.0329,
-            'lon'   => 80.2168,
-            'theme' => 'emerald',
-            'desc'  => 'Vibrant equatorial currents with steady swells.',
-        ],
-        'fjord' => [
-            'id'    => 'fjord',
-            'name'  => 'Lofoten Fjord',
-            'region'=> 'Norwegian Sea, Arctic',
-            'lat'   => 68.2342,
-            'lon'   => 14.5683,
-            'theme' => 'arctic',
-            'desc'  => 'Crisp icy depths illuminated by northern twilight.',
-        ],
-        'trench' => [
-            'id'    => 'trench',
-            'name'  => 'Challenger Trench',
-            'region'=> 'Western Pacific Abyss',
-            'lat'   => 11.3733,
-            'lon'   => 142.5917,
-            'theme' => 'abyss',
-            'desc'  => 'High-wave storm zone with maximum tide mark bonuses.',
-        ],
     ];
 }
 

@@ -1,13 +1,13 @@
 <?php
 /**
- * Main Menu Dashboard View (Expedition Command Deck)
+ * Main Menu Dashboard View (Clean Modern Hunter's Hub)
  * File: frontend/dashboard.php
  * 
  * Demonstrates:
- * - Theme D (Virtual Identity): Hunter rank progress bar, personal stats, and stage unlocks.
- * - Theme C (Interoperability): Live Open-Meteo Marine Telemetry zone selector & tide bonuses.
- * - Theme B (Event-Driven Programming): Difficulty & Ocean Zone event listeners.
- * - Theme A (Low Coupling): Pure external CSS + reusable MarineService module (Zero inline CSS).
+ * - Theme D (Virtual Identity): Personal stats, rank progress, sequential levels 1-6.
+ * - Theme C (Interoperability): Fishpedia Encyclopedia modal powered by Wikipedia REST API.
+ * - Theme B (Event-Driven Programming): Difficulty switcher & Fishpedia button listeners.
+ * - Theme A (Low Coupling): Zero inline CSS; shared nav.php & fishpedia_modal.php includes.
  */
 
 require_once __DIR__ . '/../backend/config/database.php';
@@ -34,12 +34,6 @@ if (!in_array($activeDifficulty, ['Easy', 'Normal', 'Hard'])) {
     $activeDifficulty = 'Easy';
 }
 
-$zones = getOceanZones();
-$activeZone = $settings['zone'] ?? 'reef';
-if (!isset($zones[$activeZone])) {
-    $activeZone = 'reef';
-}
-
 $diffProgress    = $progress[$activeDifficulty] ?? ['currentLevel' => 1, 'completed' => []];
 $currentLevel    = (int)$diffProgress['currentLevel'];
 $completedLevels = $diffProgress['completed'] ?? [];
@@ -54,9 +48,9 @@ $allCleared = (count($completedLevels) >= 6);
 $rankInfo = getHunterRankInfo((int)$user['score']);
 
 $difficultyMeta = [
-    'Easy'   => ['time' => '1.5 min', 'speed' => 'Slow',    'desc' => 'Calm waters, zero jellyfish hazards, accessible targets.'],
-    'Normal' => ['time' => '1 min',   'speed' => 'Average', 'desc' => 'Balanced currents with 1 electric jellyfish patrol.'],
-    'Hard'   => ['time' => '30s',     'speed' => 'Fast',    'desc' => 'High-speed catches, 2x score rate, 2 jellyfish hazards.'],
+    'Easy'   => ['time' => '1.5m', 'speed' => 'Slow',    'desc' => 'Calm reef, zero jellyfish, friendly targets.'],
+    'Normal' => ['time' => '1m',   'speed' => 'Average', 'desc' => 'Balanced speed with 1 electric jellyfish.'],
+    'Hard'   => ['time' => '30s',  'speed' => 'Fast',    'desc' => '2x score multiplier & 2 jellyfish hazards.'],
 ];
 
 $pageTitle = 'Hunter’s Hub - Fish Catcher';
@@ -93,13 +87,19 @@ require_once __DIR__ . '/includes/header.php';
             <div class="hub-user-meta">
                 <h1 class="hub-username"><?= htmlspecialchars($user['name']) ?></h1>
                 <p class="hub-user-stats">
-                    Rank: <?= htmlspecialchars($rankInfo['title']) ?> · Lure: <?= htmlspecialchars(ucfirst($settings['lureStyle'] ?? 'biolum')) ?>
+                    <?= htmlspecialchars($rankInfo['title']) ?> · Lure: <?= htmlspecialchars(ucfirst($settings['lureStyle'] ?? 'biolum')) ?>
                 </p>
             </div>
         </div>
-        <div class="hud-pill">
-            Active Stage: <?= $activeDifficulty ?> Lv. <?= $currentLevel ?>
-        </div>
+
+        <button type="button" id="hubFishpediaBtn" class="btn-ocean-secondary hub-logout-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-sm icon-amber">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+            <span>Fishpedia API</span>
+        </button>
     </header>
 
     <!-- Player Stat Summary Tiles -->
@@ -113,21 +113,21 @@ require_once __DIR__ . '/includes/header.php';
             <div class="hub-stat-value is-emerald font-mono tabular-nums"><?= number_format((int)$user['total_catches']) ?></div>
         </div>
         <div class="hub-stat-tile">
-            <div class="hub-stat-label">Missions Run</div>
+            <div class="hub-stat-label">Games Run</div>
             <div class="hub-stat-value font-mono tabular-nums"><?= number_format((int)$user['games_played']) ?></div>
         </div>
         <div class="hub-stat-tile">
-            <div class="hub-stat-label">Next Target</div>
+            <div class="hub-stat-label">Level Goal</div>
             <div class="hub-stat-value is-amber font-mono tabular-nums"><?= number_format($currentTargetMarks) ?></div>
         </div>
     </div>
 
-    <!-- Rank Progress Indicator -->
+    <!-- Rank Progress Bar -->
     <div class="rank-progress-wrap">
         <div class="rank-progress-top">
-            <span>Hunter Rank: <strong><?= htmlspecialchars($rankInfo['title']) ?></strong></span>
+            <span>Rank: <strong><?= htmlspecialchars($rankInfo['title']) ?></strong></span>
             <span>
-                <?= $rankInfo['next'] !== null ? number_format((int)$user['score']) . ' / ' . number_format($rankInfo['next']) . ' pts' : 'MAX RANK ACHIEVED' ?>
+                <?= $rankInfo['next'] !== null ? number_format((int)$user['score']) . ' / ' . number_format($rankInfo['next']) . ' pts' : 'MAX RANK' ?>
             </span>
         </div>
         <div class="progress-bar-track">
@@ -135,53 +135,9 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-    <!-- Live Open-Meteo Marine Weather Telemetry Widget (API #2) -->
-    <section class="telemetry-panel" aria-label="Live Marine Telemetry">
-        <div class="telemetry-header">
-            <div class="telemetry-title-group">
-                <h2 class="hub-section-title">Expedition Zone &amp; Live Marine API</h2>
-                <span id="hubApiBadge" class="telemetry-source-pill is-cached">LOADING...</span>
-            </div>
-            <span id="hubBonusPill" class="tide-bonus-pill tide-calm">Syncing Tide...</span>
-        </div>
-
-        <div class="zone-chip-row">
-            <?php foreach ($zones as $zKey => $zMeta): ?>
-                <button
-                    type="button"
-                    class="zone-chip <?= $activeZone === $zKey ? 'active' : '' ?>"
-                    data-zone="<?= htmlspecialchars($zKey) ?>"
-                >
-                    <span><?= htmlspecialchars($zMeta['name']) ?></span>
-                    <span class="zone-chip-sub"><?= htmlspecialchars($zMeta['region']) ?></span>
-                </button>
-            <?php endforeach; ?>
-        </div>
-
-        <div class="telemetry-grid">
-            <div class="telemetry-metric">
-                <div class="telemetry-metric-label">Wave Height</div>
-                <div id="hubWaveVal" class="telemetry-metric-val font-mono">-- m</div>
-            </div>
-            <div class="telemetry-metric">
-                <div class="telemetry-metric-label">Sea Temp</div>
-                <div id="hubTempVal" class="telemetry-metric-val font-mono">-- °C</div>
-            </div>
-            <div class="telemetry-metric">
-                <div class="telemetry-metric-label">Current Speed</div>
-                <div id="hubCurrentVal" class="telemetry-metric-val font-mono">-- km/h</div>
-            </div>
-            <div class="telemetry-metric">
-                <div class="telemetry-metric-label">Tide Status</div>
-                <div id="hubTideVal" class="telemetry-metric-val">Checking...</div>
-            </div>
-        </div>
-        <p id="hubAdvisory" class="telemetry-advisory">Connecting to Open-Meteo Marine Telemetry API...</p>
-    </section>
-
     <!-- Difficulty Current Selection -->
     <section class="hub-section">
-        <h2 class="hub-section-title">Select Difficulty Current</h2>
+        <h2 class="hub-section-title">Select Difficulty</h2>
         <div class="difficulty-grid">
             <?php foreach (['Easy', 'Normal', 'Hard'] as $diff): ?>
                 <?php
@@ -204,12 +160,12 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     </section>
 
-    <!-- Sequential Level Progress Track (Levels 1 - 6) -->
+    <!-- Sequential Level Track (Levels 1 - 6) -->
     <section class="glass-subcard hub-progress-card">
         <div class="hub-progress-header">
-            <span class="hub-progress-title"><?= $activeDifficulty ?> Mission Progression</span>
+            <span class="hub-progress-title"><?= $activeDifficulty ?> Levels (1 – 6)</span>
             <span class="hub-progress-target tabular-nums">
-                Level <?= $currentLevel ?> Target: <?= number_format($currentTargetMarks) ?> marks
+                Target: <?= number_format($currentTargetMarks) ?> marks
             </span>
         </div>
 
@@ -242,14 +198,14 @@ require_once __DIR__ . '/includes/header.php';
 
         <p class="hub-progress-desc">
             <?php if ($allCleared): ?>
-                Master Rank Achieved! All 6 levels cleared on <?= $activeDifficulty ?> current.
+                Master Rank Achieved! All 6 levels cleared on <?= $activeDifficulty ?>!
             <?php else: ?>
-                A full Pre-Match Mission Briefing with species marks &amp; live sea conditions opens before launch.
+                Catch fish and hit the glowing Golden Special Fish to unlock +200 Quiz Marks!
             <?php endif; ?>
         </p>
     </section>
 
-    <!-- Primary Launch Actions -->
+    <!-- Launch Actions -->
     <nav class="hub-actions">
         <?php if ($savedGame && ($savedGame['difficulty'] ?? '') === $activeDifficulty): ?>
             <a href="game.php?resume=1" id="resumeMissionBtn" class="btn-ocean-primary hub-btn-resume">
@@ -257,7 +213,7 @@ require_once __DIR__ . '/includes/header.php';
                     <svg viewBox="0 0 24 24" fill="currentColor" class="icon-lg">
                         <polygon points="5 3 19 12 5 21 5 3" />
                     </svg>
-                    <span>Resume Expedition (Level <?= (int)$savedGame['level'] ?>)</span>
+                    <span>Resume Level <?= (int)$savedGame['level'] ?></span>
                 </span>
                 <span class="btn-subtext">
                     <?= number_format((int)$savedGame['score']) ?> marks · <?= (int)$savedGame['timeLeft'] ?>s remaining
@@ -265,70 +221,40 @@ require_once __DIR__ . '/includes/header.php';
             </a>
 
             <a href="game.php?fresh=1" id="startFreshBtn" class="btn-ocean-secondary hub-btn-restart">
-                <span>Discard Saved &amp; Start Fresh Level <?= $currentLevel ?></span>
+                <span>Restart Fresh Level <?= $currentLevel ?></span>
             </a>
         <?php else: ?>
             <a href="game.php" id="startMissionBtn" class="btn-ocean-primary hub-btn-start">
                 <svg viewBox="0 0 24 24" fill="currentColor" class="icon-lg">
                     <polygon points="5 3 19 12 5 21 5 3" />
                 </svg>
-                <span>Launch Expedition · Level <?= $currentLevel ?> (<?= $activeDifficulty ?>)</span>
+                <span>Start Mission · Level <?= $currentLevel ?> (<?= $activeDifficulty ?>)</span>
             </a>
         <?php endif; ?>
     </nav>
 </article>
 
-<script src="js/marine_service.js"></script>
+<?php require_once __DIR__ . '/includes/fishpedia_modal.php'; ?>
+
+<script src="js/fish_config.js"></script>
+<script src="js/fishpedia.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    // Animate rank progress fill without inline HTML style attribute
     const rankFill = document.getElementById('rankProgressFill');
     if (rankFill) {
         rankFill.style.width = '<?= (int)$rankInfo['percent'] ?>%';
     }
 
-    const loadZone = async (zoneId) => {
-        if (!window.MarineService) return;
-        try {
-            const data = await window.MarineService.fetchCondition(zoneId);
-            window.MarineService.renderTelemetryWidget(data, {
-                waveHeight: document.getElementById('hubWaveVal'),
-                seaTemp: document.getElementById('hubTempVal'),
-                currentVel: document.getElementById('hubCurrentVal'),
-                tideLabel: document.getElementById('hubTideVal'),
-                advisory: document.getElementById('hubAdvisory'),
-                sourceBadge: document.getElementById('hubApiBadge'),
-                bonusPill: document.getElementById('hubBonusPill'),
-            });
-        } catch (err) {
-            console.warn('Marine fetch failed:', err);
+    document.getElementById('hubFishpediaBtn')?.addEventListener('click', () => {
+        if (window.soundEngine) {
+            window.soundEngine.ensureContext();
+            window.soundEngine.playClick();
         }
-    };
-
-    // Initial telemetry load
-    loadZone('<?= htmlspecialchars($activeZone) ?>');
-
-    // Zone switcher buttons (Theme B: Event-Driven Programming + Theme C: Interoperability)
-    document.querySelectorAll('.zone-chip').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-            if (window.soundEngine) {
-                window.soundEngine.ensureContext();
-                window.soundEngine.playClick();
-            }
-            const zoneId = btn.getAttribute('data-zone');
-            document.querySelectorAll('.zone-chip').forEach((b) => b.classList.remove('active'));
-            btn.classList.add('active');
-
-            await loadZone(zoneId);
-            fetch('../backend/actions/update_settings.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ zone: zoneId })
-            }).catch(() => {});
-        });
+        if (window.FishpediaController) {
+            window.FishpediaController.open();
+        }
     });
 
-    // Difficulty switcher buttons
     const diffButtons = document.querySelectorAll('.difficulty-card, .diff-card');
     diffButtons.forEach((btn) => {
         btn.addEventListener('click', async () => {

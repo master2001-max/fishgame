@@ -120,16 +120,16 @@ const FISH_SPECIES = [
         points: 150,              // Base catch marks (+200 marks rewarded via API riddle!)
         rarity: 'Legendary',
         isSpecial: true,          // Automatically summons Dr. Marc Conrad's Fish API challenge
-        speedBase: 2.15,
-        sizeX: 20,
-        sizeY: 10,
+        speedBase: 2.0,
+        sizeX: 23,                // Bold prominent silhouette
+        sizeY: 11.5,
         color: '#fbbf24',
         accentColor: '#f59e0b',
         bellyColor: '#fffbeb',
         stripeColor: '#fef08a',
         glow: 'rgba(251, 191, 36, 0.95)',
-        minDepth: 155,
-        maxDepth: 385,
+        minDepth: 150,
+        maxDepth: 375,
     },
 ];
 
@@ -172,49 +172,8 @@ const LEVEL_TARGET_MARKS = {
     Hard:   [1400, 1800, 2150, 2500, 2850, 3200],
 };
 
-const OCEAN_ZONE_THEMES = {
-    reef: {
-        skyTop: '#04142c',
-        skyBottom: '#164e78',
-        waterTop: '#0369a1',
-        waterMid: '#074674',
-        waterDeep: '#021024',
-        rayColor: 'rgba(125, 211, 252, 0.14)',
-        moonColor: '#e0f2fe',
-    },
-    bay: {
-        skyTop: '#041f2a',
-        skyBottom: '#0f5c63',
-        waterTop: '#0d9488',
-        waterMid: '#0f5557',
-        waterDeep: '#02171a',
-        rayColor: 'rgba(94, 234, 212, 0.14)',
-        moonColor: '#ccfbf1',
-    },
-    fjord: {
-        skyTop: '#091128',
-        skyBottom: '#1e3a5f',
-        waterTop: '#1d4ed8',
-        waterMid: '#1e3a8a',
-        waterDeep: '#02091c',
-        rayColor: 'rgba(165, 180, 252, 0.15)',
-        moonColor: '#e0e7ff',
-        aurora: true,
-    },
-    trench: {
-        skyTop: '#090617',
-        skyBottom: '#1e1b4b',
-        waterTop: '#312e81',
-        waterMid: '#17153b',
-        waterDeep: '#02020f',
-        rayColor: 'rgba(192, 132, 252, 0.13)',
-        moonColor: '#fae8ff',
-    },
-};
-
 if (typeof window !== 'undefined') {
     window.FISH_SPECIES = FISH_SPECIES;
     window.DIFFICULTY_CONFIG = DIFFICULTY_CONFIG;
     window.LEVEL_TARGET_MARKS = LEVEL_TARGET_MARKS;
-    window.OCEAN_ZONE_THEMES = OCEAN_ZONE_THEMES;
 }

@@ -197,28 +197,10 @@ const OceanRenderer = {
         for (let x = 0; x <= logicalW; x += 12) {
             ctx.lineTo(x, getWaveHeight(x, sim.time));
         }
-        ctx.strokeStyle = marineGameplay?.tideLevel === 'storm'
-            ? 'rgba(224, 242, 254, 0.78)'
-            : 'rgba(186, 230, 253, 0.55)';
-        ctx.lineWidth = marineGameplay?.tideLevel === 'storm' ? 2.8 : 2.2;
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.58)';
+        ctx.lineWidth = 2.2;
         ctx.stroke();
         ctx.restore();
-
-        // 12. Storm Rain Streaks (only when Open-Meteo Marine API reports Storm Surge)
-        if (marineGameplay?.tideLevel === 'storm') {
-            ctx.save();
-            ctx.strokeStyle = 'rgba(186, 230, 253, 0.25)';
-            ctx.lineWidth = 1;
-            for (let r = 0; r < 18; r++) {
-                const rx = ((r * 57 + sim.time * 240) % logicalW);
-                const ry = ((r * 31 + sim.time * 320) % waterSurfaceY);
-                ctx.beginPath();
-                ctx.moveTo(rx, ry);
-                ctx.lineTo(rx - 6, ry + 14);
-                ctx.stroke();
-            }
-            ctx.restore();
-        }
 
         // 13. Fishing Line, Glowing Hook Lure & Hooked Entity
         const rodTipY = boatSurfaceY - 38 + (sim.caughtEntity ? 10 : 0);
@@ -362,13 +344,66 @@ const OceanRenderer = {
         ctx.save();
         ctx.translate(x, y);
 
-        // Floating "ORACLE API" badge above special fish so players & viva judges spot it clearly
+        // PROMINENT HIGHLIGHT FOR SPECIAL ORACLE FISH (Rotating Aura + Glowing Badge)
         if (isOracle && !isHooked) {
+            const pulse = 1 + Math.sin(t * 5) * 0.12;
+
+            // 1. Rotating Golden Sunburst Rays
             ctx.save();
-            ctx.font = '800 9px Outfit, sans-serif';
+            ctx.rotate(t * 0.9);
+            for (let r = 0; r < 8; r++) {
+                ctx.rotate(Math.PI / 4);
+                const rayGrad = ctx.createLinearGradient(0, 0, species.sizeX * 2.2, 0);
+                rayGrad.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+                rayGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                ctx.fillStyle = rayGrad;
+                ctx.beginPath();
+                ctx.moveTo(0, -3);
+                ctx.lineTo(species.sizeX * 2.1, -9);
+                ctx.lineTo(species.sizeX * 2.1, 9);
+                ctx.lineTo(0, 3);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // 2. Pulsing Double Golden Ring Halo
+            ctx.save();
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+            ctx.lineWidth = 2;
+            ctx.shadowColor = '#fbbf24';
+            ctx.shadowBlur = 18;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, species.sizeX * 1.55 * pulse, species.sizeY * 1.8 * pulse, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Orbiting Sparkles
+            for (let s = 0; s < 3; s++) {
+                const ang = t * 2.8 + (s * Math.PI * 2) / 3;
+                const sx = Math.cos(ang) * (species.sizeX * 1.5);
+                const sy = Math.sin(ang) * (species.sizeY * 1.7);
+                ctx.fillStyle = '#fef9c3';
+                ctx.beginPath();
+                ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // 3. High-Contrast Floating "SPECIAL API" Pill Tag
+            const tagY = -species.sizeY - 22 + Math.sin(t * 4) * 2.5;
+            ctx.save();
+            ctx.fillStyle = 'rgba(2, 11, 24, 0.88)';
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.roundRect(-42, tagY - 10, 84, 15, 7);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.font = '800 8.5px Outfit, sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillStyle = 'rgba(254, 240, 138, 0.92)';
-            ctx.fillText('★ ORACLE API', 0, -species.sizeY - 11 + Math.sin(t * 4) * 2);
+            ctx.fillStyle = '#fde047';
+            ctx.fillText('★ SPECIAL API', 0, tagY + 0.5);
             ctx.restore();
         }
 
@@ -379,10 +414,10 @@ const OceanRenderer = {
         if (isOracle) {
             ctx.save();
             ctx.shadowColor = '#fbbf24';
-            ctx.shadowBlur = 24;
-            ctx.fillStyle = 'rgba(251, 191, 36, 0.42)';
+            ctx.shadowBlur = 28;
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.52)';
             ctx.beginPath();
-            ctx.ellipse(0, 0, species.sizeX * 1.32, species.sizeY * 1.42, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 0, species.sizeX * 1.35, species.sizeY * 1.45, 0, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
         } else if (species.glow) {
