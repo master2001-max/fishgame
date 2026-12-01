@@ -578,40 +578,46 @@ button {
 .level-track {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
-    gap: 6px;
-    margin-top: 10px;
+    gap: 8px;
+    margin-top: 12px;
 }
 
-.level-node {
-    height: 38px;
-    border-radius: 12px;
+.level-node,
+.level-step {
+    height: 42px;
+    border-radius: 13px;
     font-size: 13px;
     font-weight: 800;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    gap: 4px;
+    border: 1px solid rgba(103, 232, 249, 0.14);
     user-select: none;
-    background: rgba(3, 15, 32, 0.45);
+    background: rgba(3, 15, 32, 0.55);
     color: #64748b;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.level-node.is-current {
-    background: #22d3ee;
+.level-node.is-current,
+.level-step.current {
+    background: linear-gradient(135deg, #22d3ee, #0ea5e9);
     color: #020b18;
     border-color: #67e8f9;
-    box-shadow: 0 0 14px rgba(34, 211, 238, 0.45);
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.5);
+    transform: translateY(-2px);
 }
 
-.level-node.is-done {
-    background: rgba(52, 211, 153, 0.15);
-    color: #a7f3d0;
-    border-color: rgba(52, 211, 153, 0.35);
+.level-node.is-done,
+.level-step.completed {
+    background: rgba(52, 211, 153, 0.16);
+    color: #6ee7b7;
+    border-color: rgba(52, 211, 153, 0.42);
 }
 
-.level-node.is-locked {
-    opacity: 0.65;
+.level-node.is-locked,
+.level-step.locked {
+    opacity: 0.58;
 }
 
 /* ========================================================
@@ -994,8 +1000,8 @@ button {
 /* Dashboard / Hunter Hub (dashboard.php) */
 .hub-card {
     width: 100%;
-    max-width: 540px;
-    padding: 24px;
+    max-width: 780px;
+    padding: 28px;
     position: relative;
 }
 
@@ -2123,4 +2129,599 @@ input:checked + .slider {
 
 input:checked + .slider:before {
     transform: translateX(20px);
+}
+
+
+/* ========================================================
+   NEXT-LEVEL UI/UX EXPANSION (HERO AUTH, COMMAND HUB,
+   LIVE MARINE TELEMETRY API, MISSION BRIEFING & HUD)
+   ======================================================== */
+
+/* Split Auth Showcase Card (login.php & register.php) */
+.auth-shell {
+    width: 100%;
+    max-width: 920px;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    overflow: hidden;
+    position: relative;
+}
+
+.auth-hero-pane {
+    padding: 36px 32px;
+    background: linear-gradient(155deg, rgba(8, 47, 73, 0.72) 0%, rgba(4, 20, 42, 0.88) 100%);
+    border-right: 1px solid rgba(103, 232, 249, 0.14);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.auth-hero-tagline {
+    font-size: 26px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.2;
+    margin-top: 12px;
+}
+
+.auth-hero-copy {
+    font-size: 13px;
+    color: #cbd5e1;
+    margin-top: 10px;
+    line-height: 1.55;
+}
+
+.hero-feature-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.hero-feature-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 11px 13px;
+    border-radius: 14px;
+    background: rgba(2, 11, 24, 0.45);
+    border: 1px solid rgba(103, 232, 249, 0.14);
+}
+
+.hero-feature-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: rgba(34, 211, 238, 0.14);
+    color: #67e8f9;
+    border: 1px solid rgba(34, 211, 238, 0.3);
+}
+
+.hero-feature-icon.is-amber {
+    background: rgba(251, 191, 36, 0.14);
+    color: #fde047;
+    border-color: rgba(251, 191, 36, 0.35);
+}
+
+.hero-feature-icon.is-emerald {
+    background: rgba(52, 211, 153, 0.14);
+    color: #6ee7b7;
+    border-color: rgba(52, 211, 153, 0.35);
+}
+
+.hero-feature-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.hero-feature-desc {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+
+.auth-form-pane {
+    padding: 36px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.auth-form-heading {
+    font-size: 22px;
+    font-weight: 800;
+    color: #ffffff;
+    margin-bottom: 4px;
+}
+
+@media (max-width: 780px) {
+    .auth-shell {
+        grid-template-columns: 1fr;
+        max-width: 480px;
+    }
+    .auth-hero-pane {
+        border-right: none;
+        border-bottom: 1px solid rgba(103, 232, 249, 0.14);
+        padding: 24px 22px;
+    }
+    .auth-form-pane {
+        padding: 26px 22px;
+    }
+}
+
+/* Unified Top Navigation Dock */
+.top-nav-dock {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.nav-pill-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 14px;
+    background: rgba(2, 11, 24, 0.55);
+    border: 1px solid rgba(103, 232, 249, 0.16);
+}
+
+.nav-pill-link {
+    padding: 7px 13px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #94a3b8;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.18s ease;
+}
+
+.nav-pill-link:hover {
+    color: #ffffff;
+    background: rgba(103, 232, 249, 0.12);
+}
+
+.nav-pill-link.active {
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.25), rgba(14, 165, 233, 0.25));
+    color: #67e8f9;
+    border: 1px solid rgba(103, 232, 249, 0.35);
+}
+
+/* Hunter Hub Identity Strip & Rank Bar */
+.hub-stat-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 16px;
+}
+
+@media (max-width: 640px) {
+    .hub-stat-strip {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.hub-stat-tile {
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(3, 15, 32, 0.58);
+    border: 1px solid rgba(103, 232, 249, 0.14);
+}
+
+.hub-stat-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+}
+
+.hub-stat-value {
+    font-size: 18px;
+    font-weight: 800;
+    color: #ffffff;
+    margin-top: 2px;
+}
+
+.hub-stat-value.is-cyan { color: #67e8f9; }
+.hub-stat-value.is-amber { color: #fde047; }
+.hub-stat-value.is-emerald { color: #6ee7b7; }
+
+.rank-progress-wrap {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: rgba(8, 47, 73, 0.36);
+    border: 1px solid rgba(103, 232, 249, 0.16);
+}
+
+.rank-progress-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    color: #bae6fd;
+    margin-bottom: 6px;
+}
+
+/* Live Marine Telemetry Card (Open-Meteo API) */
+.telemetry-panel {
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: 18px;
+    background: linear-gradient(145deg, rgba(6, 36, 68, 0.65), rgba(3, 15, 32, 0.78));
+    border: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.telemetry-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.telemetry-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.telemetry-source-pill {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    text-transform: uppercase;
+}
+
+.telemetry-source-pill.is-live {
+    background: rgba(52, 211, 153, 0.18);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    color: #6ee7b7;
+}
+
+.telemetry-source-pill.is-cached {
+    background: rgba(251, 191, 36, 0.18);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    color: #fde047;
+}
+
+.tide-bonus-pill {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+.tide-bonus-pill.tide-calm {
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.tide-bonus-pill.tide-choppy {
+    background: rgba(251, 191, 36, 0.18);
+    color: #fde047;
+    border: 1px solid rgba(251, 191, 36, 0.42);
+}
+
+.tide-bonus-pill.tide-storm {
+    background: rgba(244, 63, 94, 0.22);
+    color: #fda4af;
+    border: 1px solid rgba(251, 113, 133, 0.5);
+}
+
+.zone-chip-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+    .zone-chip-row {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.zone-chip,
+.briefing-zone-pill {
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: rgba(2, 11, 24, 0.55);
+    border: 1px solid rgba(103, 232, 249, 0.16);
+    color: #cbd5e1;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: left;
+    transition: all 0.18s ease;
+}
+
+.zone-chip:hover,
+.briefing-zone-pill:hover {
+    border-color: rgba(103, 232, 249, 0.45);
+    color: #ffffff;
+}
+
+.zone-chip.active,
+.briefing-zone-pill.active {
+    background: rgba(34, 211, 238, 0.2);
+    border-color: #22d3ee;
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.28);
+}
+
+.zone-chip-sub {
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+
+.telemetry-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+    .telemetry-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.telemetry-metric {
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: rgba(2, 11, 24, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.telemetry-metric-label {
+    font-size: 10px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.telemetry-metric-val {
+    font-size: 14px;
+    font-weight: 800;
+    color: #e0f2fe;
+    margin-top: 2px;
+}
+
+.telemetry-advisory {
+    font-size: 11px;
+    color: #bae6fd;
+    margin-top: 10px;
+}
+
+/* Pre-Match Mission Briefing Modal */
+.briefing-modal-card {
+    max-width: 680px;
+    padding: 26px;
+    text-align: left;
+    align-items: stretch;
+    max-height: 92vh;
+    overflow-y: auto;
+}
+
+.briefing-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(103, 232, 249, 0.16);
+}
+
+.briefing-title {
+    font-size: 22px;
+    font-weight: 900;
+    color: #ffffff;
+}
+
+.briefing-objective-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+}
+
+@media (max-width: 600px) {
+    .briefing-objective-bar {
+        grid-template-columns: 1fr;
+    }
+}
+
+.briefing-obj-tile {
+    padding: 11px 13px;
+    border-radius: 14px;
+    background: rgba(3, 15, 32, 0.65);
+    border: 1px solid rgba(103, 232, 249, 0.2);
+}
+
+.briefing-obj-tile.is-target {
+    border-color: rgba(251, 191, 36, 0.4);
+    background: rgba(251, 191, 36, 0.08);
+}
+
+.briefing-resume-note {
+    display: none;
+    margin-top: 10px;
+    padding: 9px 13px;
+    border-radius: 12px;
+    background: rgba(34, 211, 238, 0.16);
+    border: 1px solid rgba(34, 211, 238, 0.4);
+    color: #cffafe;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.briefing-section-label {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #67e8f9;
+    margin-top: 14px;
+    margin-bottom: 8px;
+}
+
+.briefing-fish-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+@media (max-width: 560px) {
+    .briefing-fish-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.briefing-fish-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 11px;
+    border-radius: 12px;
+    background: rgba(3, 15, 32, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.briefing-fish-chip.is-special {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.16), rgba(120, 53, 15, 0.24));
+    border-color: rgba(251, 191, 36, 0.45);
+    grid-column: 1 / -1;
+}
+
+.briefing-fish-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 10px currentColor;
+}
+
+.briefing-fish-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.briefing-fish-meta {
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+.briefing-controls-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(2, 11, 24, 0.5);
+    border: 1px solid rgba(103, 232, 249, 0.14);
+    font-size: 11px;
+    color: #cbd5e1;
+}
+
+.kbd-chip {
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(15, 43, 76, 0.9);
+    border: 1px solid rgba(103, 232, 249, 0.3);
+    color: #67e8f9;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.briefing-start-btn {
+    width: 100%;
+    height: 48px;
+    margin-top: 16px;
+    font-size: 15px;
+}
+
+/* Enhanced In-Game HUD Pills */
+.hud-tide-pill {
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #bae6fd;
+    background: rgba(6, 36, 68, 0.65);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.hud-combo-pill {
+    padding: 6px 11px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #94a3b8;
+    background: rgba(3, 15, 32, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hud-combo-pill.is-hot {
+    color: #fde047;
+    background: rgba(251, 191, 36, 0.16);
+    border-color: rgba(251, 191, 36, 0.45);
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.28);
+}
+
+/* Semantic Outcome & Oracle Result States (Zero JS inline style mutations) */
+.outcome-won {
+    background: rgba(52, 211, 153, 0.2);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    color: #34d399;
+    font-size: 24px;
+}
+
+.outcome-lost {
+    background: rgba(244, 63, 94, 0.2);
+    border: 1px solid rgba(251, 113, 133, 0.45);
+    color: #fb7185;
+    font-size: 24px;
+}
+
+.banner-correct {
+    background: rgba(52, 211, 153, 0.2);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    color: #a7f3d0;
+}
+
+.banner-wrong {
+    background: rgba(244, 63, 94, 0.2);
+    border: 1px solid rgba(251, 113, 133, 0.45);
+    color: #fecdd3;
+}
+
+/* Olympic Staggered Leaderboard Podium */
+@media (min-width: 641px) {
+    .podium-1 { order: 2; transform: translateY(-8px); }
+    .podium-2 { order: 1; }
+    .podium-3 { order: 3; }
 }

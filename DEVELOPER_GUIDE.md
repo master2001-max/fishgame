@@ -13,22 +13,29 @@ The application adheres strictly to the **Low Coupling & High Cohesion** softwar
 fishCatcher/
 ├── frontend/
 │   ├── js/
-│   │   ├── fish_config.js      <-- [HIGH COHESION] Central Developer Gameplay Configuration
-│   │   ├── sound.js            <-- [HIGH COHESION] Procedural Web Audio Synth & Energetic BGM
-│   │   └── game.js             <-- [HIGH COHESION] 60 FPS HTML5 Canvas Physics Simulation
+│   │   ├── fish_config.js      <-- [HIGH COHESION] Central Fish, Difficulty & Zone Config
+│   │   ├── marine_service.js   <-- [INTEROPERABILITY] Client for Open-Meteo Marine API Proxy
+│   │   ├── game_renderer.js    <-- [HIGH COHESION] Pure Canvas 2D Visual Rendering Layer
+│   │   ├── game.js             <-- [HIGH COHESION] Game Physics, Events & Mission Briefing
+│   │   ├── sound.js            <-- [HIGH COHESION] Procedural Web Audio Synth & 126 BPM BGM
+│   │   └── auth_ui.js          <-- [CODE REUSE] Shared Password Toggle & Form Audio
 │   ├── css/
-│   │   └── style.css           <-- Pure CSS styling (ZERO inline styles)
-│   ├── dashboard.php           <-- Hunter Headquarters & Difficulty Selection
-│   ├── game.php                <-- Mission Ocean Arena
+│   │   └── style.css           <-- Pure CSS3 Glassmorphism (ZERO inline CSS)
+│   ├── dashboard.php           <-- Command Hub, Rank Progress & Live Marine Telemetry
+│   ├── game.php                <-- Ocean Arena + Pre-Match Briefing & Field Guide
 │   ├── gear.php                <-- Visual Equipment Customizer
-│   ├── leaderboard.php         <-- Top Hunters Rankings
-│   ├── index.php / login.php   <-- Virtual Identity & Session Entry
-│   └── includes/               <-- Reusable Header & Footer Partials
+│   ├── leaderboard.php         <-- Olympic Podium & Top Hunters Rankings
+│   ├── index.php / login.php   <-- Hero Showcase & Virtual Identity Sign-In
+│   └── includes/               <-- Reusable Header, Footer & Navigation Dock (nav.php)
 │
 └── backend/
-    ├── config/database.php     <-- PDO MySQL Database Connection Singleton
-    ├── api/fish.php            <-- Interoperability Proxy to Dr. Marc Conrad's API
-    └── actions/                <-- Isolated Controller Endpoints (login, register, save_score, etc.)
+    ├── config/
+    │   ├── database.php        <-- PDO Singleton, Sessions, Ranks & Ocean Zones
+    │   └── http_client.php     <-- Shared cURL HTTP GET JSON Client Helper
+    ├── api/
+    │   ├── fish.php            <-- API #1: Secure Proxy to Dr. Marc Conrad's Fish API
+    │   └── ocean_weather.php   <-- API #2: Live Proxy to Open-Meteo Marine Telemetry API
+    └── actions/                <-- Isolated Controllers (login, register, save_score, settings)
 ```
 
 Because **gameplay configuration** is completely decoupled from the **canvas rendering engine**, developers do **not** need to touch the 1,400+ lines in `game.js` to add fish, alter marks, or rebalance difficulty.
@@ -229,10 +236,13 @@ During your viva tomorrow, explain how your code implements the four assignment 
   - Riddle submission via `submit` on `#oracleForm`.
 - **Game State Events:** Reaching level target marks emits `handleMissionOutcome()`, pausing physics and displaying the mission victory modal.
 
-### Theme 3: Interoperability
+### Theme 3: Interoperability (Dual Live REST Web Services)
 - **Three-Tier Architecture:**  
-  `Vanilla JS (Client)` ⟷ `PHP Backend Proxy (fish.php)` ⟷ `Dr. Marc Conrad Fish API (External REST Service)`
-- **Anti-Cheat & Security:** The client NEVER communicates directly with the external API to inspect answers. The PHP proxy queries `https://www.marcconrad.com/uob/fish`, retains the secret answer inside `$_SESSION['oracle_answer']`, and sends only the riddle image URL to JavaScript. When the player submits their guess, PHP verifies it against the session server-side.
+  `Vanilla JS (Client)` ⟷ `PHP Backend Proxies (fish.php & ocean_weather.php)` ⟷ `External REST APIs`
+- **API #1 — Dr. Marc Conrad's Fish Game API (`backend/api/fish.php`):**
+  The client NEVER talks directly to Marc Conrad's server to inspect answers. Our PHP proxy queries `https://marcconrad.com/uob/fish/api.php?out=json` via `http_client.php`, keeps the secret solution inside `$_SESSION['current_puzzle']`, sends only the image URL to the browser, and verifies guesses server-side.
+- **API #2 — Open-Meteo Marine Telemetry API (`backend/api/ocean_weather.php`):**
+  Both `dashboard.php` and the Pre-Match Briefing in `game.php` call `MarineService.fetchCondition(zone)` (`marine_service.js`). PHP fetches real-time **wave height (m)**, **sea surface temperature (°C)**, and **current velocity (km/h)** from `https://marine-api.open-meteo.com/v1/marine`, calculates dynamic canvas wave physics + Tide Marks Bonus (`+0%` / `+15%` / `+30%`), and locks that verified bonus into `$_SESSION['marine_condition']` for anti-cheat validation inside `save_score.php`.
 
 ### Theme 4: Virtual Identity
 - **User Authentication:** Registered users are saved in MySQL with cryptographic `password_hash($pass, PASSWORD_BCRYPT)`.

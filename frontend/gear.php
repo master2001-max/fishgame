@@ -37,6 +37,7 @@ $lureStyles = [
 ];
 
 $pageTitle = 'Hunter’s Gear - Fish Catcher';
+$activeNav = 'gear';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
@@ -44,15 +45,10 @@ require_once __DIR__ . '/includes/header.php';
 <article class="glass-panel animate-modal-enter gear-container">
     <div class="top-glow-line"></div>
 
-    <!-- Header Navigation -->
-    <header class="gear-nav-row">
-        <a href="dashboard.php" id="backToHubBtn" class="btn-ocean-secondary hub-btn-nav">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-md">
-                <path d="m15 18-6-6 6-6" />
-            </svg>
-            <span>Hunter's Hub</span>
-        </a>
+    <?php require_once __DIR__ . '/includes/nav.php'; ?>
 
+    <!-- Header -->
+    <header class="gear-nav-row">
         <div class="modal-header-row">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="icon-xl icon-cyan">
                 <line x1="4" x2="20" y1="6" y2="6" />
@@ -67,7 +63,9 @@ require_once __DIR__ . '/includes/header.php';
             </h1>
         </div>
 
-        <div class="hide-mobile"></div>
+        <a href="game.php" class="btn-ocean-primary hub-logout-btn">
+            <span>Test Rig</span>
+        </a>
     </header>
 
     <div class="modal-btn-stack">

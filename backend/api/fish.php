@@ -11,6 +11,7 @@
  */
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/http_client.php';
 requireApiAuth();
 
 $userId = (int)$_SESSION['user_id'];
@@ -23,46 +24,13 @@ $apiUrls = [
 ];
 
 /**
- * Helper to fetch JSON from external REST API using cURL with fallback.
+ * Fetches puzzle payload from Dr. Marc Conrad's external REST service.
  */
 function fetchExternalFishApi($urls) {
-    foreach ($urls as $url) {
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 6);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_USERAGENT, 'FishCatcher-Client/1.0 (University of Bedfordshire Student Demo)');
-
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-
-        if ($response && $httpCode === 200) {
-            $data = json_decode($response, true);
-            if (isset($data['question']) && isset($data['fish'])) {
-                return $data;
-            }
-        }
+    $data = fetchExternalJson($urls, 6);
+    if (is_array($data) && isset($data['question']) && isset($data['fish'])) {
+        return $data;
     }
-
-    // Try file_get_contents as secondary fallback
-    foreach ($urls as $url) {
-        $context = stream_context_create([
-            'http' => [
-                'timeout' => 5,
-                'header'  => "User-Agent: FishCatcher-Client/1.0\r\n"
-            ]
-        ]);
-        $response = @file_get_contents($url, false, $context);
-        if ($response) {
-            $data = json_decode($response, true);
-            if (isset($data['question']) && isset($data['fish'])) {
-                return $data;
-            }
-        }
-    }
-
     return null;
 }
 

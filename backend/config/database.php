@@ -103,7 +103,89 @@ function getDefaultSettings() {
         'music'      => true,
         'sfx'        => true,
         'difficulty' => 'Easy',
-        'lureStyle'  => 'biolum'
+        'lureStyle'  => 'biolum',
+        'zone'       => 'reef',
+    ];
+}
+
+/**
+ * Returns supported expedition fishing zones for Open-Meteo Marine API.
+ * Centralizing this avoids duplicating coordinates across pages and proxies.
+ * @return array
+ */
+function getOceanZones() {
+    return [
+        'reef' => [
+            'id'    => 'reef',
+            'name'  => 'Great Barrier Reef',
+            'region'=> 'Coral Sea, Australia',
+            'lat'   => -18.2871,
+            'lon'   => 147.6992,
+            'theme' => 'tropical',
+            'desc'  => 'Warm sunlit coral shallows teeming with reef fish.',
+        ],
+        'bay' => [
+            'id'    => 'bay',
+            'name'  => 'Emerald Bay',
+            'region'=> 'Indian Ocean, Sri Lanka',
+            'lat'   => 6.0329,
+            'lon'   => 80.2168,
+            'theme' => 'emerald',
+            'desc'  => 'Vibrant equatorial currents with steady swells.',
+        ],
+        'fjord' => [
+            'id'    => 'fjord',
+            'name'  => 'Lofoten Fjord',
+            'region'=> 'Norwegian Sea, Arctic',
+            'lat'   => 68.2342,
+            'lon'   => 14.5683,
+            'theme' => 'arctic',
+            'desc'  => 'Crisp icy depths illuminated by northern twilight.',
+        ],
+        'trench' => [
+            'id'    => 'trench',
+            'name'  => 'Challenger Trench',
+            'region'=> 'Western Pacific Abyss',
+            'lat'   => 11.3733,
+            'lon'   => 142.5917,
+            'theme' => 'abyss',
+            'desc'  => 'High-wave storm zone with maximum tide mark bonuses.',
+        ],
+    ];
+}
+
+/**
+ * Returns hunter rank title and next-rank threshold based on score.
+ * @param int $score
+ * @return array
+ */
+function getHunterRankInfo($score) {
+    $tiers = [
+        ['min' => 0,    'next' => 600,  'title' => 'Deckhand'],
+        ['min' => 600,  'next' => 1400, 'title' => 'Wave Tracker'],
+        ['min' => 1400, 'next' => 2200, 'title' => 'Reef Master'],
+        ['min' => 2200, 'next' => 3000, 'title' => 'Abyss Stalker'],
+        ['min' => 3000, 'next' => null, 'title' => 'Tide Sovereign'],
+    ];
+
+    $current = $tiers[0];
+    foreach ($tiers as $tier) {
+        if ($score >= $tier['min']) {
+            $current = $tier;
+        }
+    }
+
+    $percent = 100;
+    if ($current['next'] !== null) {
+        $span = $current['next'] - $current['min'];
+        $percent = min(100, max(0, (int)round((($score - $current['min']) / $span) * 100)));
+    }
+
+    return [
+        'title'   => $current['title'],
+        'min'     => $current['min'],
+        'next'    => $current['next'],
+        'percent' => $percent,
     ];
 }
 
@@ -113,11 +195,8 @@ function getDefaultSettings() {
  * @return string
  */
 function getHunterRankTitle($score) {
-    if ($score >= 3000) return 'Tide Sovereign';
-    if ($score >= 2200) return 'Abyss Stalker';
-    if ($score >= 1400) return 'Reef Master';
-    if ($score >= 600)  return 'Wave Tracker';
-    return 'Deckhand';
+    $info = getHunterRankInfo($score);
+    return $info['title'];
 }
 
 /**
