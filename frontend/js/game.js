@@ -111,11 +111,7 @@ function pickNextSpecies(level) {
     const species = getSpeciesCatalog();
     if (!species.length) return null;
 
-    const oracleFish = species.find((f) => f.isSpecial || f.id === 'oracle');
-    if (oracleFish && Math.random() < 0.28) {
-        return oracleFish;
-    }
-
+    // Special fish NEVER spawn from normal fish pool (controlled strictly by 10s timer)
     const normal = species.filter((f) => !f.isSpecial && f.id !== 'oracle');
     if (!normal.length) return species[0];
 
@@ -171,6 +167,7 @@ class FishCatcherGame {
             jellyfishes: [],
             pearl: Math.random() < 0.65 ? createPearlEntity() : null,
             pearlCooldown: 6,
+            specialCooldown: 10, // Spawns 1 Special Fish every 10 seconds
             bubbles: Array.from({ length: 24 }, () => ({
                 x: Math.random() * LOGICAL_W,
                 y: WATER_SURFACE_Y + Math.random() * (LOGICAL_H - WATER_SURFACE_Y),
@@ -216,21 +213,15 @@ class FishCatcherGame {
     }
 
     initFishes() {
-        const species = getSpeciesCatalog();
         const count = this.diffConf.fishCount || 10;
         const initial = [];
-        const oracle = species.find((f) => f.isSpecial || f.id === 'oracle');
-
-        // Guarantee 1 Special Golden Oracle Fish swims on screen often for showcase clarity
-        if (oracle) {
-            initial.push(oracle);
-        }
         while (initial.length < count) {
             const next = pickNextSpecies(this.level);
             if (next) initial.push(next);
             else break;
         }
         this.sim.fishes = initial.map((sp) => createFishEntity(sp, false));
+        this.sim.specialCooldown = 10; // First Special Fish enters after 10 seconds
         this.sim.jellyfishes = Array.from({ length: this.diffConf.jellyfishCount }, (_, i) =>
             createJellyfishEntity(i)
         );
@@ -397,6 +388,42 @@ class FishCatcherGame {
             this.togglePause();
         });
 
+        document.getElementById('pauseFishInfoBtn')?.addEventListener('click', () => {
+            this.pauseModal.style.display = 'none';
+            this.openFishpediaModal();
+        });
+
+        document.getElementById('pauseMusicToggle')?.addEventListener('change', (e) => {
+            this.settings.music = Boolean(e.target.checked);
+            if (window.soundEngine) {
+                window.soundEngine.ensureContext();
+                window.soundEngine.playClick();
+                window.soundEngine.setMusicEnabled(this.settings.music);
+                if (!this.settings.music) window.soundEngine.stopBGM();
+            }
+            this.updateSoundUI();
+            fetch('../backend/actions/update_settings.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ music: this.settings.music, sfx: this.settings.sfx })
+            }).catch(() => {});
+        });
+
+        document.getElementById('pauseSfxToggle')?.addEventListener('change', (e) => {
+            this.settings.sfx = Boolean(e.target.checked);
+            if (window.soundEngine) {
+                window.soundEngine.ensureContext();
+                window.soundEngine.setSfxEnabled(this.settings.sfx);
+                if (this.settings.sfx) window.soundEngine.playClick();
+            }
+            this.updateSoundUI();
+            fetch('../backend/actions/update_settings.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ music: this.settings.music, sfx: this.settings.sfx })
+            }).catch(() => {});
+        });
+
         document.getElementById('restartMissionBtn')?.addEventListener('click', () => {
             if (window.soundEngine) window.soundEngine.playClick();
             this.restartMission();
@@ -441,6 +468,25 @@ class FishCatcherGame {
         if (this.missionStatus !== 'playing') return;
         this.isPaused = !this.isPaused;
         this.pauseModal.style.display = this.isPaused ? 'flex' : 'none';
+
+        if (this.isPaused) {
+            const pScore = document.getElementById('pauseScoreVal');
+            const pTime = document.getElementById('pauseTimeVal');
+            const pCatches = document.getElementById('pauseCatchesVal');
+            const pMusic = document.getElementById('pauseMusicToggle');
+            const pSfx = document.getElementById('pauseSfxToggle');
+
+            if (pScore) pScore.textContent = `${this.score.toLocaleString()} / ${this.targetMarks.toLocaleString()}`;
+            if (pTime) {
+                const m = Math.floor(this.timeLeft / 60);
+                const s = this.timeLeft % 60;
+                pTime.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            }
+            if (pCatches) pCatches.textContent = this.catches;
+            if (pMusic) pMusic.checked = Boolean(this.settings.music);
+            if (pSfx) pSfx.checked = Boolean(this.settings.sfx);
+        }
+
         if (window.soundEngine) {
             if (this.isPaused) window.soundEngine.stopBGM();
             else if (this.settings.music) window.soundEngine.startBGM();
@@ -771,12 +817,38 @@ class FishCatcherGame {
         const hookX = this.sim.boatX + 34;
         const levelSpeedBoost = 1 + (this.level - 1) * 0.06;
 
-        this.sim.fishes.forEach((fish) => {
+        // Update swimming fishes; special fish pass through once and exit cleanly
+        for (let i = this.sim.fishes.length - 1; i >= 0; i--) {
+            const fish = this.sim.fishes[i];
             fish.x += fish.dir * fish.speed * this.diffConf.speedMultiplier * levelSpeedBoost * 60 * dt;
             fish.y = fish.baseY + Math.sin(this.sim.time * 2.4 + fish.phase) * fish.bobAmp;
-            if (fish.dir > 0 && fish.x > LOGICAL_W + 75) fish.x = -75;
-            if (fish.dir < 0 && fish.x < -75) fish.x = LOGICAL_W + 75;
-        });
+
+            const isSpecialFish = Boolean(fish.species.isSpecial || fish.species.id === 'oracle');
+            if (isSpecialFish) {
+                if ((fish.dir > 0 && fish.x > LOGICAL_W + 90) || (fish.dir < 0 && fish.x < -90)) {
+                    this.sim.fishes.splice(i, 1);
+                }
+            } else {
+                if (fish.dir > 0 && fish.x > LOGICAL_W + 75) fish.x = -75;
+                if (fish.dir < 0 && fish.x < -75) fish.x = LOGICAL_W + 75;
+            }
+        }
+
+        // Strict 10-second Single Special Fish Spawner (max 1 special fish active at once)
+        this.sim.specialCooldown -= dt;
+        if (this.sim.specialCooldown <= 0) {
+            this.sim.specialCooldown = 10;
+            const hasSpecialActive = this.sim.fishes.some((f) => f.species.isSpecial || f.species.id === 'oracle');
+            if (!hasSpecialActive) {
+                const oracleFish = getSpeciesCatalog().find((f) => f.isSpecial || f.id === 'oracle');
+                if (oracleFish) {
+                    this.sim.fishes.push(createFishEntity(oracleFish, true));
+                    if (this.catchBanner) {
+                        this.catchBanner.textContent = 'A glowing Golden Special Fish just entered the ocean!';
+                    }
+                }
+            }
+        }
 
         this.sim.jellyfishes.forEach((j) => {
             j.x += j.dir * j.speed * 60 * dt;
@@ -839,13 +911,19 @@ class FishCatcherGame {
                     const fish = this.sim.fishes[i];
                     if (Math.hypot(hookX - fish.x, this.sim.hookY - fish.y) < fish.species.sizeX * 0.72) {
                         this.sim.caughtEntity = fish;
-                        this.sim.fishes[i] = createFishEntity(pickNextSpecies(this.level), true);
+                        const isSpecialCatch = Boolean(fish.species.isSpecial || fish.species.id === 'oracle');
+                        if (isSpecialCatch) {
+                            this.sim.fishes.splice(i, 1);
+                            this.sim.specialCooldown = 10;
+                        } else {
+                            this.sim.fishes[i] = createFishEntity(pickNextSpecies(this.level), true);
+                        }
                         this.sim.hookState = 'retracting';
                         this.spawnParticles(hookX, this.sim.hookY, fish.species.color, 14, 2.8);
                         if (window.soundEngine) {
                             window.soundEngine.playCatch(fish.species.rarity === 'Rare' || fish.species.rarity === 'Legendary');
                         }
-                        if (fish.species.isSpecial || fish.species.id === 'oracle') {
+                        if (isSpecialCatch) {
                             this.catchBanner.textContent = 'Hooked Golden Special Fish! Opening Bonus Quiz!';
                             this.openOracleChallenge();
                         }

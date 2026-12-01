@@ -189,10 +189,10 @@ window.GAME_BOOTSTRAP = {
         </div>
 
         <!-- ========================================================
-             MODAL 1: PAUSE MODAL
+             MODAL 1: POLISHED IN-GAME PAUSE MENU
              ======================================================== -->
         <div id="pauseModal" class="modal-overlay">
-            <div class="modal-card animate-modal-enter">
+            <div class="modal-card pause-modal-card animate-modal-enter">
                 <div class="top-glow-line"></div>
                 <div class="modal-icon-circle modal-icon-pause">
                     <svg viewBox="0 0 24 24" fill="currentColor" class="icon-xl">
@@ -200,22 +200,68 @@ window.GAME_BOOTSTRAP = {
                         <rect x="13.5" y="4" width="4.5" height="16" rx="1.5" />
                     </svg>
                 </div>
-                <h2 class="modal-title">Game Paused</h2>
-                <p class="modal-subtitle">Ready to jump back into the ocean?</p>
+                <h2 class="modal-title">Expedition Paused</h2>
+                <p class="modal-subtitle"><?= htmlspecialchars($activeDifficulty) ?> · Level <?= $level ?>/6</p>
+
+                <!-- Live Mission Snapshot -->
+                <div class="pause-stats-strip">
+                    <div class="pause-stat-box">
+                        <div class="stat-tile-label">Marks</div>
+                        <div id="pauseScoreVal" class="font-mono stat-tile-val icon-cyan">0 / <?= number_format($targetMarks) ?></div>
+                    </div>
+                    <div class="pause-stat-box">
+                        <div class="stat-tile-label">Time Left</div>
+                        <div id="pauseTimeVal" class="font-mono stat-tile-val">00:00</div>
+                    </div>
+                    <div class="pause-stat-box">
+                        <div class="stat-tile-label">Catches</div>
+                        <div id="pauseCatchesVal" class="font-mono stat-tile-val icon-emerald">0</div>
+                    </div>
+                </div>
+
+                <!-- Quick Audio Switches -->
+                <div class="pause-audio-row">
+                    <label class="pause-audio-toggle">
+                        <span>Music</span>
+                        <span class="switch">
+                            <input type="checkbox" id="pauseMusicToggle">
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+                    <label class="pause-audio-toggle">
+                        <span>SFX</span>
+                        <span class="switch">
+                            <input type="checkbox" id="pauseSfxToggle">
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+                </div>
 
                 <div class="modal-btn-stack">
                     <button type="button" id="resumeMissionBtn" class="btn-ocean-primary hub-btn-nav">
+                        <svg viewBox="0 0 24 24" fill="currentColor" class="icon-md">
+                            <path d="M7.5 5.6a1.4 1.4 0 0 1 2.13-1.19l10.2 6.4a1.4 1.4 0 0 1 0 2.38l-10.2 6.4A1.4 1.4 0 0 1 7.5 18.4V5.6Z" />
+                        </svg>
                         <span>Resume Hunt</span>
                     </button>
-                    <button type="button" id="restartMissionBtn" class="btn-ocean-secondary hub-btn-nav">
-                        <span>Restart Level</span>
-                    </button>
-                    <a href="gear.php" class="btn-ocean-secondary hub-btn-nav">
-                        <span>Hunter's Gear</span>
-                    </a>
-                    <button type="button" id="saveAndExitBtn" class="btn-danger hub-btn-nav">
-                        <span>Save &amp; Return to Hub</span>
-                    </button>
+
+                    <div class="pause-btn-grid">
+                        <button type="button" id="restartMissionBtn" class="btn-ocean-secondary hub-btn-nav">
+                            <span>Restart</span>
+                        </button>
+                        <button type="button" id="pauseFishInfoBtn" class="btn-ocean-secondary hub-btn-nav">
+                            <span>Fishpedia</span>
+                        </button>
+                    </div>
+
+                    <div class="pause-btn-grid">
+                        <a href="gear.php" class="btn-ocean-secondary hub-btn-nav">
+                            <span>Gear Rig</span>
+                        </a>
+                        <button type="button" id="saveAndExitBtn" class="btn-danger hub-btn-nav">
+                            <span>Save &amp; Hub</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

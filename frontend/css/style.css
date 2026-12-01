@@ -3076,3 +3076,392 @@ input:checked + .slider:before {
     font-size: 12px;
     padding-top: 4px;
 }
+
+
+/* ========================================================
+   9.8/10 UNIFIED 880PX COMMAND SHELL, COCKPIT HUB,
+   COMPACT LEADERBOARD, PROFILE & REDESIGNED PAUSE MODAL
+   ======================================================== */
+
+/* Unified Dimensions Across Hub, Leaderboard, Gear & Profile */
+.unified-shell,
+.hub-card,
+.leaderboard-container,
+.gear-container {
+    width: 100%;
+    max-width: 880px;
+    min-height: 600px;
+    padding: 26px 28px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+.shell-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(103, 232, 249, 0.14);
+}
+
+.shell-title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.shell-page-title {
+    font-size: 24px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.1;
+}
+
+/* Dashboard Two-Column Command Cockpit */
+.cockpit-grid {
+    display: grid;
+    grid-template-columns: 1.18fr 0.82fr;
+    gap: 18px;
+    margin-top: 18px;
+    flex: 1;
+}
+
+@media (max-width: 780px) {
+    .cockpit-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.cockpit-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mission-banner-card {
+    padding: 16px 18px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(6, 78, 59, 0.28) 100%);
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.mission-banner-eyebrow {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #67e8f9;
+}
+
+.mission-banner-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: #ffffff;
+    margin-top: 2px;
+}
+
+.mission-target-pill {
+    padding: 8px 14px;
+    border-radius: 14px;
+    background: rgba(2, 11, 24, 0.65);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.mission-target-label {
+    display: block;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    font-weight: 700;
+}
+
+.mission-target-num {
+    font-size: 16px;
+    font-weight: 900;
+    color: #fde047;
+}
+
+/* Hunter Identity & Stats Card on Right Cockpit Column */
+.hunter-id-card {
+    padding: 16px;
+    border-radius: 18px;
+    background: rgba(8, 30, 56, 0.65);
+    border: 1px solid rgba(103, 232, 249, 0.2);
+}
+
+.hunter-id-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.hunter-edit-link {
+    font-size: 11px;
+    font-weight: 700;
+    color: #67e8f9;
+    text-decoration: none;
+    padding: 4px 10px;
+    border-radius: 9px;
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.28);
+    transition: all 0.18s ease;
+}
+
+.hunter-edit-link:hover {
+    background: rgba(34, 211, 238, 0.24);
+    color: #ffffff;
+}
+
+.hub-stat-grid-2x2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.fishpedia-promo-card {
+    padding: 16px;
+    border-radius: 18px;
+    background: linear-gradient(145deg, rgba(251, 191, 36, 0.12), rgba(15, 43, 76, 0.65));
+    border: 1px solid rgba(251, 191, 36, 0.32);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: auto;
+}
+
+.fishpedia-promo-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.fishpedia-promo-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #fef08a;
+}
+
+.fishpedia-promo-desc {
+    font-size: 12px;
+    color: #cbd5e1;
+    line-height: 1.45;
+}
+
+/* Compact Scrollable Leaderboard inside 880px Shell */
+.leaderboard-podium-compact {
+    margin-top: 14px;
+    margin-bottom: 14px;
+}
+
+.leaderboard-scroll-wrap {
+    max-height: 215px;
+    overflow-y: auto;
+}
+
+.leaderboard-scroll-wrap::-webkit-scrollbar {
+    width: 6px;
+}
+
+.leaderboard-scroll-wrap::-webkit-scrollbar-track {
+    background: rgba(2, 11, 24, 0.5);
+}
+
+.leaderboard-scroll-wrap::-webkit-scrollbar-thumb {
+    background: rgba(34, 211, 238, 0.35);
+    border-radius: 999px;
+}
+
+.ocean-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: rgba(6, 26, 52, 0.96);
+    backdrop-filter: blur(8px);
+}
+
+/* Gear Two-Column Balanced Grid & Live Lure Preview */
+.gear-two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+    flex: 1;
+}
+
+@media (max-width: 720px) {
+    .gear-two-col {
+        grid-template-columns: 1fr;
+    }
+}
+
+.gear-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.gear-section-card {
+    margin-top: 0;
+}
+
+.lure-preview-stage {
+    padding: 16px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #0369a1 0%, #042648 100%);
+    border: 1px solid rgba(103, 232, 249, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.lure-preview-visual {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.lure-preview-hook {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Profile & Security Two-Column View */
+.profile-avatar-badge {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #22d3ee, #0284c7);
+    color: #020b18;
+    font-size: 18px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.4);
+    flex-shrink: 0;
+}
+
+.profile-two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 18px;
+    flex: 1;
+}
+
+@media (max-width: 720px) {
+    .profile-two-col {
+        grid-template-columns: 1fr;
+    }
+}
+
+.profile-card {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.profile-card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.profile-card-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.profile-card-sub {
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+.profile-alert {
+    display: none;
+    margin-bottom: 0;
+}
+
+.profile-submit-btn {
+    width: 100%;
+    height: 44px;
+    font-size: 14px;
+    margin-top: auto;
+}
+
+.input-disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Redesigned Polished Pause Modal */
+.pause-modal-card {
+    max-width: 430px;
+    padding: 26px;
+    border-color: rgba(34, 211, 238, 0.35);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 36px rgba(34, 211, 238, 0.14);
+}
+
+.pause-stats-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    width: 100%;
+    margin-top: 16px;
+}
+
+.pause-stat-box {
+    padding: 10px 8px;
+    border-radius: 12px;
+    background: rgba(3, 15, 32, 0.65);
+    border: 1px solid rgba(103, 232, 249, 0.16);
+}
+
+.pause-audio-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.pause-audio-toggle {
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: rgba(3, 15, 32, 0.55);
+    border: 1px solid rgba(103, 232, 249, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: #e2e8f0;
+}
+
+.pause-btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+}

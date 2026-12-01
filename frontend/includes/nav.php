@@ -38,6 +38,13 @@ $activeNav = $activeNav ?? 'dashboard';
             </svg>
             <span>Gear</span>
         </a>
+        <a href="profile.php" class="nav-pill-link <?= $activeNav === 'profile' ? 'active' : '' ?>">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-sm">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+            </svg>
+            <span>Profile</span>
+        </a>
     </div>
 
     <a href="logout.php" id="logoutBtn" class="btn-ocean-secondary hub-logout-btn">

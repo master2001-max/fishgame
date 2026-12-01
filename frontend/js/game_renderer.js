@@ -344,81 +344,34 @@ const OceanRenderer = {
         ctx.save();
         ctx.translate(x, y);
 
-        // PROMINENT HIGHLIGHT FOR SPECIAL ORACLE FISH (Rotating Aura + Glowing Badge)
-        if (isOracle && !isHooked) {
-            const pulse = 1 + Math.sin(t * 5) * 0.12;
-
-            // 1. Rotating Golden Sunburst Rays
-            ctx.save();
-            ctx.rotate(t * 0.9);
-            for (let r = 0; r < 8; r++) {
-                ctx.rotate(Math.PI / 4);
-                const rayGrad = ctx.createLinearGradient(0, 0, species.sizeX * 2.2, 0);
-                rayGrad.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
-                rayGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
-                ctx.fillStyle = rayGrad;
-                ctx.beginPath();
-                ctx.moveTo(0, -3);
-                ctx.lineTo(species.sizeX * 2.1, -9);
-                ctx.lineTo(species.sizeX * 2.1, 9);
-                ctx.lineTo(0, 3);
-                ctx.closePath();
-                ctx.fill();
-            }
-            ctx.restore();
-
-            // 2. Pulsing Double Golden Ring Halo
-            ctx.save();
-            ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
-            ctx.lineWidth = 2;
-            ctx.shadowColor = '#fbbf24';
-            ctx.shadowBlur = 18;
-            ctx.beginPath();
-            ctx.ellipse(0, 0, species.sizeX * 1.55 * pulse, species.sizeY * 1.8 * pulse, 0, 0, Math.PI * 2);
-            ctx.stroke();
-
-            // Orbiting Sparkles
-            for (let s = 0; s < 3; s++) {
-                const ang = t * 2.8 + (s * Math.PI * 2) / 3;
-                const sx = Math.cos(ang) * (species.sizeX * 1.5);
-                const sy = Math.sin(ang) * (species.sizeY * 1.7);
-                ctx.fillStyle = '#fef9c3';
-                ctx.beginPath();
-                ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.restore();
-
-            // 3. High-Contrast Floating "SPECIAL API" Pill Tag
-            const tagY = -species.sizeY - 22 + Math.sin(t * 4) * 2.5;
-            ctx.save();
-            ctx.fillStyle = 'rgba(2, 11, 24, 0.88)';
-            ctx.strokeStyle = '#fde047';
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.roundRect(-42, tagY - 10, 84, 15, 7);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.font = '800 8.5px Outfit, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#fde047';
-            ctx.fillText('★ SPECIAL API', 0, tagY + 0.5);
-            ctx.restore();
-        }
-
         if (isHooked) ctx.rotate(dir > 0 ? -Math.PI / 2.2 : Math.PI / 2.2);
         if (dir < 0) ctx.scale(-1, 1);
 
-        // Glow Aura for Special / Rare / Mythic species
+        // Soft Radiant Golden Glow + Trailing Shimmer Dust for Special Fish (No Circle / No Text)
         if (isOracle) {
             ctx.save();
-            ctx.shadowColor = '#fbbf24';
+            ctx.shadowColor = '#fde047';
             ctx.shadowBlur = 28;
-            ctx.fillStyle = 'rgba(253, 224, 71, 0.52)';
+            const softAura = ctx.createRadialGradient(0, 0, 2, 0, 0, species.sizeX * 1.65);
+            softAura.addColorStop(0, 'rgba(253, 224, 71, 0.45)');
+            softAura.addColorStop(0.6, 'rgba(251, 191, 36, 0.16)');
+            softAura.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            ctx.fillStyle = softAura;
             ctx.beginPath();
-            ctx.ellipse(0, 0, species.sizeX * 1.35, species.sizeY * 1.45, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 0, species.sizeX * 1.65, species.sizeY * 1.85, 0, 0, Math.PI * 2);
             ctx.fill();
+
+            // Gentle twinkling golden dust trail behind the tail
+            if (!isHooked) {
+                for (let s = 1; s <= 3; s++) {
+                    const drift = ((t * 28 + s * 11) % 34);
+                    const sy = Math.sin(t * 5 + s * 2) * (species.sizeY * 0.55);
+                    ctx.fillStyle = `rgba(254, 240, 138, ${Math.max(0.15, 1 - drift / 34).toFixed(2)})`;
+                    ctx.beginPath();
+                    ctx.arc(-species.sizeX * 1.3 - drift, sy, 2.2 - s * 0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
             ctx.restore();
         } else if (species.glow) {
             ctx.save();

@@ -45,14 +45,14 @@ require_once __DIR__ . '/includes/header.php';
 ?>
 
 <!-- Main Leaderboard Glass Card -->
-<article class="glass-panel animate-modal-enter leaderboard-container">
+<article class="glass-panel animate-modal-enter unified-shell leaderboard-container">
     <div class="top-glow-line"></div>
 
     <?php require_once __DIR__ . '/includes/nav.php'; ?>
 
     <!-- Header -->
-    <header class="leaderboard-nav-row">
-        <div class="modal-header-row">
+    <header class="shell-page-header">
+        <div class="shell-title-group">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="icon-xl icon-amber">
                 <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
                 <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
@@ -61,9 +61,10 @@ require_once __DIR__ . '/includes/header.php';
                 <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
                 <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
             </svg>
-            <h1 class="leaderboard-title">
-                Top Hunters
-            </h1>
+            <div>
+                <p class="auth-badge">Global Standings</p>
+                <h1 class="shell-page-title">Top Hunters</h1>
+            </div>
         </div>
 
         <a href="game.php" class="btn-ocean-primary hub-logout-btn">
@@ -71,9 +72,9 @@ require_once __DIR__ . '/includes/header.php';
         </a>
     </header>
 
-    <!-- Top 3 Podium Cards -->
+    <!-- Compact Olympic Top 3 Podium -->
     <?php if (!empty($topThree)): ?>
-        <section class="podium-grid">
+        <section class="podium-grid leaderboard-podium-compact">
             <?php foreach ($topThree as $idx => $hunter): 
                 $rank = $idx + 1;
                 $isYou = ((int)$hunter['user_id'] === $currentUserId);
@@ -106,9 +107,9 @@ require_once __DIR__ . '/includes/header.php';
         </section>
     <?php endif; ?>
 
-    <!-- Full Leaderboard Table -->
+    <!-- Fixed-Height Scrollable Leaderboard Table (Prevents oversized vertical stretching) -->
     <section class="glass-subcard leaderboard-table-card">
-        <div class="table-responsive">
+        <div class="table-responsive leaderboard-scroll-wrap">
             <table class="ocean-table">
                 <thead>
                     <tr>
