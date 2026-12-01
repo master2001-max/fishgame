@@ -45,32 +45,33 @@ require_once __DIR__ . '/includes/header.php';
 ?>
 
 <!-- Main Leaderboard Glass Card -->
-<article class="glass-panel animate-modal-enter unified-shell leaderboard-container">
+<article class="glass-panel animate-modal-enter lobby-shell">
     <div class="top-glow-line"></div>
 
     <?php require_once __DIR__ . '/includes/nav.php'; ?>
 
-    <!-- Header -->
-    <header class="shell-page-header">
-        <div class="shell-title-group">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="icon-xl icon-amber">
-                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-                <path d="M4 22h16" />
-                <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
-                <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
-                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-            </svg>
-            <div>
-                <p class="auth-badge">Global Standings</p>
-                <h1 class="shell-page-title">Top Hunters</h1>
+    <div class="lobby-content">
+        <!-- Header -->
+        <header class="shell-page-header">
+            <div class="shell-title-group">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="icon-xl icon-amber">
+                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                    <path d="M4 22h16" />
+                    <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                    <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                    <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                </svg>
+                <div>
+                    <p class="auth-badge">Global Standings</p>
+                    <h1 class="shell-page-title">Top Hunters</h1>
+                </div>
             </div>
-        </div>
 
-        <a href="game.php" class="btn-ocean-primary hub-logout-btn">
-            <span>Launch Hunt</span>
-        </a>
-    </header>
+            <a href="game.php" class="btn-ocean-primary hub-logout-btn">
+                <span>Launch Hunt</span>
+            </a>
+        </header>
 
     <!-- Compact Olympic Top 3 Podium -->
     <?php if (!empty($topThree)): ?>
@@ -182,18 +183,7 @@ require_once __DIR__ . '/includes/header.php';
             </div>
         </footer>
     <?php endif; ?>
+    </div>
 </article>
-
-<!-- Sound Feedback on Navigation Click -->
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const backBtn = document.getElementById('backToHubBtn');
-    if (backBtn) {
-        backBtn.addEventListener('click', () => {
-            if (window.soundEngine) window.soundEngine.playClick();
-        });
-    }
-});
-</script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

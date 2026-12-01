@@ -1,13 +1,13 @@
 <?php
 /**
- * Main Menu Dashboard View (Catchy Two-Column Command Cockpit)
+ * Main Menu Dashboard View (Clean, Uncluttered Hunter's Hub)
  * File: frontend/dashboard.php
  * 
  * Demonstrates:
- * - Unified 880px UI Shell matching Leaderboard, Gear & Profile.
- * - Theme D (Virtual Identity): Avatar initials/crest, Rank XP bar, personal stats, & edit shortcut.
- * - Theme C (Interoperability): Fishpedia Encyclopedia modal powered by Wikipedia REST API.
- * - Theme B (Event-Driven Programming): Difficulty switcher & Fishpedia button listeners.
+ * - Vertical Lobby Shell matching Leaderboard, Gear & Profile.
+ * - Serene first-impression UI: Natural unframed Hunter illustration, Difficulty & Level track,
+ *   Start Mission CTA, and "Know About Fish" (Fishpedia API) button.
+ *   (Detailed stats moved cleanly to Profile.)
  */
 
 require_once __DIR__ . '/../backend/config/database.php';
@@ -44,11 +44,10 @@ $levelTargets = [
     'Hard'   => [1400, 1800, 2150, 2500, 2850, 3200],
 ];
 $currentTargetMarks = $levelTargets[$activeDifficulty][$currentLevel - 1] ?? 500;
-$allCleared = (count($completedLevels) >= 6);
-$rankInfo = getHunterRankInfo((int)$user['score']);
+$rankTitle = getHunterRankTitle((int)$user['score']);
 
 $difficultyMeta = [
-    'Easy'   => ['time' => '1.5m', 'speed' => 'Slow',    'desc' => 'Calm reef, zero jellyfish.'],
+    'Easy'   => ['time' => '1.5m', 'speed' => 'Slow',    'desc' => 'Calm waters, zero jellyfish.'],
     'Normal' => ['time' => '1m',   'speed' => 'Average', 'desc' => 'Balanced + 1 jellyfish.'],
     'Hard'   => ['time' => '30s',  'speed' => 'Fast',    'desc' => '2x score + 2 jellyfish.'],
 ];
@@ -58,193 +57,176 @@ $activeNav = 'dashboard';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<article class="glass-panel animate-modal-enter unified-shell">
+<article class="glass-panel animate-modal-enter lobby-shell">
     <div class="top-glow-line"></div>
 
     <?php require_once __DIR__ . '/includes/nav.php'; ?>
 
-    <div class="cockpit-grid">
-        <!-- LEFT COLUMN: MISSION COMMAND & LEVEL PATH -->
-        <section class="cockpit-col">
-            <!-- Catchy Active Stage Banner -->
-            <div class="mission-banner-card">
-                <div>
-                    <p class="mission-banner-eyebrow">Active Expedition</p>
-                    <h1 class="mission-banner-title">
-                        <?= htmlspecialchars($activeDifficulty) ?> · Level <?= $currentLevel ?> of 6
-                    </h1>
-                </div>
-                <div class="mission-target-pill">
-                    <span class="mission-target-label">Level Goal</span>
-                    <span class="mission-target-num font-mono tabular-nums"><?= number_format($currentTargetMarks) ?> pts</span>
-                </div>
-            </div>
-
-            <!-- Difficulty Current Cards -->
+    <div class="lobby-content">
+        <!-- Clean Greeting + Natural Unframed Hunter Character Illustration -->
+        <header class="hub-hero-row">
             <div>
-                <h2 class="hub-section-title">Select Difficulty</h2>
-                <div class="difficulty-grid">
-                    <?php foreach (['Easy', 'Normal', 'Hard'] as $diff): ?>
-                        <?php
-                            $isSelected = ($activeDifficulty === $diff);
-                            $meta = $difficultyMeta[$diff];
-                        ?>
-                        <button
-                            type="button"
-                            class="difficulty-card diff-card <?= $isSelected ? 'selected active-' . $diff : '' ?>"
-                            data-difficulty="<?= $diff ?>"
-                        >
-                            <div class="diff-header">
-                                <span class="diff-name"><?= $diff ?></span>
-                                <span class="diff-time"><?= $meta['time'] ?></span>
-                            </div>
-                            <div class="diff-badge"><?= $meta['speed'] ?></div>
-                            <p class="diff-desc"><?= $meta['desc'] ?></p>
-                        </button>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-
-            <!-- Sequential Level Progress Track -->
-            <div class="glass-subcard hub-progress-card">
-                <div class="hub-progress-header">
-                    <span class="hub-progress-title"><?= $activeDifficulty ?> Stage Progression</span>
-                    <span class="hub-progress-target tabular-nums">
-                        <?= count($completedLevels) ?> / 6 Cleared
-                    </span>
-                </div>
-
-                <div class="level-track">
-                    <?php for ($lvl = 1; $lvl <= 6; $lvl++): ?>
-                        <?php
-                            $isCompleted = in_array($lvl, $completedLevels);
-                            $isCurrent   = ($lvl === $currentLevel);
-                            $isLocked    = ($lvl > $currentLevel && !$isCompleted);
-
-                            $stepClass = 'locked';
-                            if ($isCompleted) $stepClass = 'completed';
-                            elseif ($isCurrent) $stepClass = 'current';
-                        ?>
-                        <div class="level-step <?= $stepClass ?>" title="Level <?= $lvl ?>">
-                            <?php if ($isCompleted): ?>
-                                <span>✓ <?= $lvl ?></span>
-                            <?php elseif ($isLocked): ?>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-sm">
-                                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-                                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                                </svg>
-                                <span><?= $lvl ?></span>
-                            <?php else: ?>
-                                <span>Lv.<?= $lvl ?></span>
-                            <?php endif; ?>
-                        </div>
-                    <?php endfor; ?>
-                </div>
-
-                <p class="hub-progress-desc">
-                    <?= $allCleared ? "Master Rank Unlocked! All 6 levels cleared on {$activeDifficulty}!" : "Clear each stage in sequence to advance. Catch the glowing Golden Fish for +200 Quiz marks!" ?>
+                <p class="hub-welcome-eyebrow"><?= htmlspecialchars($rankTitle) ?> · Ready to Sail</p>
+                <h1 class="hub-welcome-name">Ahoy, <?= htmlspecialchars($user['name']) ?>!</h1>
+                <p class="hub-welcome-rank">
+                    Level <?= $currentLevel ?> (<?= htmlspecialchars($activeDifficulty) ?>) · Target Goal: <strong><?= number_format($currentTargetMarks) ?> marks</strong>
                 </p>
             </div>
 
-            <!-- Launch Mission CTA -->
-            <nav class="hub-actions">
-                <?php if ($savedGame && ($savedGame['difficulty'] ?? '') === $activeDifficulty): ?>
-                    <a href="game.php?resume=1" id="resumeMissionBtn" class="btn-ocean-primary hub-btn-resume">
-                        <span class="btn-text-row">
-                            <svg viewBox="0 0 24 24" fill="currentColor" class="icon-lg">
-                                <polygon points="5 3 19 12 5 21 5 3" />
-                            </svg>
-                            <span>Resume Level <?= (int)$savedGame['level'] ?></span>
-                        </span>
-                        <span class="btn-subtext">
-                            <?= number_format((int)$savedGame['score']) ?> marks · <?= (int)$savedGame['timeLeft'] ?>s left
-                        </span>
-                    </a>
+            <!-- Transparent, Unframed Stylized Ocean Hunter Character (Zero Box/Circle Frame) -->
+            <div class="hunter-character-wrap" aria-hidden="true">
+                <svg viewBox="0 0 180 160" fill="none" class="hunter-character-svg">
+                    <defs>
+                        <linearGradient id="jacketGrad" x1="55" y1="68" x2="105" y2="145" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#0ea5e9" />
+                            <stop offset="100%" stop-color="#0369a1" />
+                        </linearGradient>
+                        <linearGradient id="capGrad" x1="58" y1="16" x2="104" y2="42" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#22d3ee" />
+                            <stop offset="100%" stop-color="#0284c7" />
+                        </linearGradient>
+                        <linearGradient id="skinGrad" x1="65" y1="32" x2="96" y2="66" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#fde68a" />
+                            <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.85" />
+                        </linearGradient>
+                    </defs>
 
-                    <a href="game.php?fresh=1" id="startFreshBtn" class="btn-ocean-secondary hub-btn-restart">
-                        <span>Start Fresh Level <?= $currentLevel ?></span>
-                    </a>
-                <?php else: ?>
-                    <a href="game.php" id="startMissionBtn" class="btn-ocean-primary hub-btn-start">
+                    <!-- Subtle Ocean Floor Glow Shadow (No box border) -->
+                    <ellipse cx="82" cy="148" rx="44" ry="7" fill="rgba(34, 211, 238, 0.18)" />
+
+                    <!-- Fishing Rod Held Diagonally -->
+                    <path d="M98 96 Q132 52 156 20" stroke="#e2e8f0" stroke-width="3.2" stroke-linecap="round" />
+                    <!-- Fishing Line & Glowing Lure -->
+                    <path d="M156 20 L156 68" stroke="rgba(103, 232, 249, 0.8)" stroke-width="1.4" stroke-dasharray="3 2" />
+                    <circle cx="156" cy="72" r="5" fill="#fde047" />
+                    <circle cx="156" cy="72" r="10" fill="rgba(253, 224, 71, 0.25)" />
+                    <path d="M156 76 A4.5 4.5 0 1 1 151 81" stroke="#fde047" stroke-width="2" stroke-linecap="round" />
+
+                    <!-- Sea Boots & Legs -->
+                    <path d="M68 122 L64 144 L75 144 L78 122 Z" fill="#0f172a" />
+                    <path d="M86 122 L90 144 L101 144 L96 122 Z" fill="#0f172a" />
+                    <rect x="61" y="140" width="16" height="6" rx="3" fill="#22d3ee" />
+                    <rect x="88" y="140" width="16" height="6" rx="3" fill="#22d3ee" />
+
+                    <!-- Ocean Hunter Jacket & Tactile Belt -->
+                    <path d="M56 76 C56 66 108 66 108 76 L104 124 L60 124 Z" fill="url(#jacketGrad)" />
+                    <path d="M72 72 L82 94 L92 72" fill="#082f49" />
+                    <rect x="60" y="106" width="44" height="6" rx="2" fill="#fbbf24" />
+                    <rect x="78" y="105" width="8" height="8" rx="2" fill="#fef08a" />
+
+                    <!-- Arms Holding the Rod -->
+                    <path d="M60 78 Q48 94 64 102" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" />
+                    <path d="M104 78 Q114 90 100 96" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" />
+                    <circle cx="99" cy="96" r="5" fill="#fde68a" />
+
+                    <!-- Head & Friendly Face -->
+                    <circle cx="82" cy="48" r="18" fill="url(#skinGrad)" />
+                    <circle cx="76" cy="48" r="2.2" fill="#0f172a" />
+                    <circle cx="89" cy="48" r="2.2" fill="#0f172a" />
+                    <path d="M77 55 Q82 59 88 55" stroke="#78350f" stroke-width="2" stroke-linecap="round" />
+
+                    <!-- Nautical Cap with Beacon Pin -->
+                    <path d="M62 40 C62 24 102 24 102 40 Z" fill="url(#capGrad)" />
+                    <path d="M58 39 L112 39" stroke="#67e8f9" stroke-width="4.5" stroke-linecap="round" />
+                    <circle cx="82" cy="31" r="3" fill="#fde047" />
+                </svg>
+            </div>
+        </header>
+
+        <!-- Clean Difficulty Selection -->
+        <section>
+            <h2 class="hub-section-title">Choose Difficulty</h2>
+            <div class="difficulty-grid">
+                <?php foreach (['Easy', 'Normal', 'Hard'] as $diff): ?>
+                    <?php
+                        $isSelected = ($activeDifficulty === $diff);
+                        $meta = $difficultyMeta[$diff];
+                    ?>
+                    <button
+                        type="button"
+                        class="difficulty-card diff-card <?= $isSelected ? 'selected active-' . $diff : '' ?>"
+                        data-difficulty="<?= $diff ?>"
+                    >
+                        <div class="diff-header">
+                            <span class="diff-name"><?= $diff ?></span>
+                            <span class="diff-time"><?= $meta['time'] ?></span>
+                        </div>
+                        <div class="diff-badge"><?= $meta['speed'] ?></div>
+                        <p class="diff-desc"><?= $meta['desc'] ?></p>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+        </section>
+
+        <!-- Compact Level Progression Bar -->
+        <section class="glass-subcard hub-progress-card">
+            <div class="hub-progress-header">
+                <span class="hub-progress-title"><?= $activeDifficulty ?> Levels (1 – 6)</span>
+                <span class="hub-progress-target tabular-nums">
+                    <?= count($completedLevels) ?> / 6 Completed
+                </span>
+            </div>
+
+            <div class="level-track">
+                <?php for ($lvl = 1; $lvl <= 6; $lvl++): ?>
+                    <?php
+                        $isCompleted = in_array($lvl, $completedLevels);
+                        $isCurrent   = ($lvl === $currentLevel);
+                        $isLocked    = ($lvl > $currentLevel && !$isCompleted);
+
+                        $stepClass = 'locked';
+                        if ($isCompleted) $stepClass = 'completed';
+                        elseif ($isCurrent) $stepClass = 'current';
+                    ?>
+                    <div class="level-step <?= $stepClass ?>" title="Level <?= $lvl ?>">
+                        <?php if ($isCompleted): ?>
+                            <span>✓ <?= $lvl ?></span>
+                        <?php elseif ($isLocked): ?>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-sm">
+                                <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                            <span><?= $lvl ?></span>
+                        <?php else: ?>
+                            <span>Lv.<?= $lvl ?></span>
+                        <?php endif; ?>
+                    </div>
+                <?php endfor; ?>
+            </div>
+        </section>
+
+        <!-- Primary CTA + Know About Fish (Fishpedia API) -->
+        <div class="hub-cta-pair">
+            <?php if ($savedGame && ($savedGame['difficulty'] ?? '') === $activeDifficulty): ?>
+                <a href="game.php?resume=1" id="resumeMissionBtn" class="btn-ocean-primary hub-btn-resume">
+                    <span class="btn-text-row">
                         <svg viewBox="0 0 24 24" fill="currentColor" class="icon-lg">
                             <polygon points="5 3 19 12 5 21 5 3" />
                         </svg>
-                        <span>Start Mission · Level <?= $currentLevel ?></span>
-                    </a>
-                <?php endif; ?>
-            </nav>
-        </section>
+                        <span>Resume Level <?= (int)$savedGame['level'] ?></span>
+                    </span>
+                    <span class="btn-subtext">
+                        <?= number_format((int)$savedGame['score']) ?> pts · <?= (int)$savedGame['timeLeft'] ?>s left
+                    </span>
+                </a>
+            <?php else: ?>
+                <a href="game.php" id="startMissionBtn" class="btn-ocean-primary hub-btn-start">
+                    <svg viewBox="0 0 24 24" fill="currentColor" class="icon-lg">
+                        <polygon points="5 3 19 12 5 21 5 3" />
+                    </svg>
+                    <span>Start Mission · Level <?= $currentLevel ?></span>
+                </a>
+            <?php endif; ?>
 
-        <!-- RIGHT COLUMN: HUNTER IDENTITY & FISHPEDIA INTEL -->
-        <aside class="cockpit-col">
-            <!-- Virtual Identity & Rank Card -->
-            <div class="hunter-id-card">
-                <div class="hunter-id-top">
-                    <div class="hub-user-wrapper">
-                        <div class="profile-avatar-badge font-display">
-                            <?= htmlspecialchars(strtoupper(substr($user['name'], 0, 2))) ?>
-                        </div>
-                        <div class="hub-user-meta">
-                            <div class="hub-username"><?= htmlspecialchars($user['name']) ?></div>
-                            <p class="hub-user-stats"><?= htmlspecialchars($rankInfo['title']) ?> · <?= htmlspecialchars(ucfirst($settings['lureStyle'] ?? 'biolum')) ?> Lure</p>
-                        </div>
-                    </div>
-                    <a href="profile.php" class="hunter-edit-link">Edit Profile</a>
-                </div>
-
-                <div class="rank-progress-wrap">
-                    <div class="rank-progress-top">
-                        <span>Rank XP</span>
-                        <span><?= $rankInfo['next'] !== null ? number_format((int)$user['score']) . ' / ' . number_format($rankInfo['next']) : 'MAX RANK' ?></span>
-                    </div>
-                    <div class="progress-bar-track">
-                        <div id="rankProgressFill" class="progress-bar-fill"></div>
-                    </div>
-                </div>
-
-                <div class="hub-stat-grid-2x2">
-                    <div class="hub-stat-tile">
-                        <div class="hub-stat-label">Best Score</div>
-                        <div class="hub-stat-value is-cyan font-mono tabular-nums"><?= number_format((int)$user['score']) ?></div>
-                    </div>
-                    <div class="hub-stat-tile">
-                        <div class="hub-stat-label">Total Catches</div>
-                        <div class="hub-stat-value is-emerald font-mono tabular-nums"><?= number_format((int)$user['total_catches']) ?></div>
-                    </div>
-                    <div class="hub-stat-tile">
-                        <div class="hub-stat-label">Games Played</div>
-                        <div class="hub-stat-value font-mono tabular-nums"><?= number_format((int)$user['games_played']) ?></div>
-                    </div>
-                    <div class="hub-stat-tile">
-                        <div class="hub-stat-label">Audio</div>
-                        <div class="hub-stat-value is-amber"><?= ($settings['music'] ?? true) ? 'ON' : 'MUTED' ?></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Interactive Fishpedia Encyclopedia API Card -->
-            <div class="fishpedia-promo-card">
-                <div class="fishpedia-promo-head">
-                    <div class="hero-feature-icon is-amber">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-md">
-                            <circle cx="12" cy="12" r="10" />
-                            <line x1="12" y1="16" x2="12" y2="12" />
-                            <line x1="12" y1="8" x2="12.01" y2="8" />
-                        </svg>
-                    </div>
-                    <div>
-                        <div class="fishpedia-promo-title">Ocean Fishpedia API</div>
-                        <span class="telemetry-source-pill is-live">WIKIPEDIA REST API</span>
-                    </div>
-                </div>
-                <p class="fishpedia-promo-desc">
-                    Check all 7 ocean species, see their exact mark values, and view real marine photos &amp; facts before you cast your line!
-                </p>
-                <button type="button" id="hubFishpediaBtn" class="btn-ocean-secondary hub-btn-nav">
-                    <span>Open Fishpedia Details</span>
-                </button>
-            </div>
-        </aside>
+            <button type="button" id="hubFishpediaBtn" class="btn-ocean-secondary know-fish-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-md icon-amber">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="16" x2="12" y2="12" />
+                    <line x1="12" y1="8" x2="12.01" y2="8" />
+                </svg>
+                <span>Know About Fish</span>
+            </button>
+        </div>
     </div>
 </article>
 
@@ -254,11 +236,6 @@ require_once __DIR__ . '/includes/header.php';
 <script src="js/fishpedia.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    const rankFill = document.getElementById('rankProgressFill');
-    if (rankFill) {
-        rankFill.style.width = '<?= (int)$rankInfo['percent'] ?>%';
-    }
-
     document.getElementById('hubFishpediaBtn')?.addEventListener('click', () => {
         if (window.soundEngine) {
             window.soundEngine.ensureContext();
