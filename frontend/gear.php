@@ -226,6 +226,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 </article>
 
+<script src="js/accordion.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const musicToggle = document.getElementById('musicToggle');
